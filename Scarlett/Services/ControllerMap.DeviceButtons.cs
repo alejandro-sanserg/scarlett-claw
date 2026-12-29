@@ -153,7 +153,7 @@ namespace Scarlett.Services
         /// back button with the Secondary function role.
         /// </summary>
         public static bool DeviceSlotShown(string button, DeviceSlot slot) =>
-            DeviceFamily is { } family && (DeviceButtons.IsLegion(family)
+            DeviceFamily is { } family && (DeviceButtons.OnlyInControl(family)
                 ? DeviceButtons.SlotExists(family, button, slot) && (slot != DeviceSlot.Secondary || (SecondaryRowsShown && !DeviceButtonIsLayer(button)))
                 : button == DeviceButtons.Xbox || DeviceButtons.Extra(button) != null ? DeviceButtons.SlotExists(family, button, slot) : true);
 

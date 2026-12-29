@@ -2,7 +2,6 @@ using Scarlett.Services.Devices;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 
 namespace Scarlett.Services.Power
 {
@@ -42,8 +41,8 @@ namespace Scarlett.Services.Power
             int IdleSeconds = LegionHelperProtocol.IdleSeconds, int LowestWatts = LegionModel.MinWatts,
             int MaxSlow = 0, int MaxFast = 0);
 
-        /// <summary>A user SID as Windows writes it: the only thing ever put into the helper as the pipe's user.</summary>
-        internal static bool ValidSid(string sid) => Regex.IsMatch(sid, @"^S-1-5-21(-\d{1,10}){3,6}$");
+        /// <inheritdoc cref="HelperScripts.ValidSid"/>
+        internal static bool ValidSid(string sid) => HelperScripts.ValidSid(sid);
 
         /// <summary>
         /// The helper (protocol <see cref="LegionHelperProtocol.Version"/>): a PowerShell script that stays running, elevated,
@@ -74,7 +73,7 @@ namespace Scarlett.Services.Power
         internal static string HelperScript(HelperSettings s)
         {
             if (!ValidSid(s.UserSid)) throw new ArgumentException("Not a user SID: " + s.UserSid, nameof(s));
-            if (!Regex.IsMatch(s.PipeName, "^[A-Za-z0-9]{1,64}$")) throw new ArgumentException("Not a pipe name: " + s.PipeName, nameof(s));
+            if (!HelperScripts.ValidPipeName(s.PipeName)) throw new ArgumentException("Not a pipe name: " + s.PipeName, nameof(s));
             if (s.FanFloor != null && !LegionFanTable.Valid(s.FanFloor)) throw new ArgumentException("Not a fan curve", nameof(s));
             if (s.LowestWatts < 1 || s.LowestWatts > s.MinWatts) throw new ArgumentException("Not a lowest limit: " + s.LowestWatts, nameof(s));
             string floor = s.FanFloor == null ? "" : string.Join(",", s.FanFloor);
@@ -448,68 +447,14 @@ namespace Scarlett.Services.Power
                     }
                 }
 
-                # Ends when asked to, or when the handoff renewed or removed this file.
-                $quit = $false
-                $checked = [DateTime]::UtcNow
-                function Should-End {
-                    if ($script:quit) { return $true }
-                    if (([DateTime]::UtcNow - $script:checked).TotalSeconds -lt 2) { return $false }
-                    $script:checked = [DateTime]::UtcNow
-                    if (-not $self) { return $false }
-                    if (-not (Test-Path -LiteralPath $self)) { return $true }
-                    (Get-Item -LiteralPath $self).LastWriteTimeUtc -ne $stamp
-                }
+                {{HelperScripts.ShouldEnd}}
 
-                function Rule([string]$sid, [string]$rights, [string]$type) {
-                    New-Object System.IO.Pipes.PipeAccessRule((New-Object System.Security.Principal.SecurityIdentifier($sid)),
-                        [System.IO.Pipes.PipeAccessRights]$rights, [System.Security.AccessControl.AccessControlType]$type)
-                }
-                $security = New-Object System.IO.Pipes.PipeSecurity
-                $security.AddAccessRule((Rule 'S-1-5-2' 'FullControl' 'Deny'))
-                $security.AddAccessRule((Rule 'S-1-5-18' 'FullControl' 'Allow'))
-                $security.AddAccessRule((Rule 'S-1-5-32-544' 'FullControl' 'Allow'))
-                $security.AddAccessRule((Rule $userSid 'ReadWrite, Synchronize' 'Allow'))
-                $security.SetOwner((New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-544')))
-                try {
-                    $server = New-Object System.IO.Pipes.NamedPipeServerStream($pipeName, [System.IO.Pipes.PipeDirection]::InOut, 1,
-                        [System.IO.Pipes.PipeTransmissionMode]::Byte, [System.IO.Pipes.PipeOptions]::Asynchronous, 4096, 4096, $security)
-                } catch { exit 2 }
+                {{HelperScripts.OpenPipe}}
 
-                $utf8 = New-Object System.Text.UTF8Encoding($false)
-                $idleSince = [DateTime]::UtcNow
-                while (-not $quit) {
-                    $connect = $server.WaitForConnectionAsync()
-                    while (-not $connect.Wait(500)) {
-                        $null = @(Pending-Events)
-                        # Scarlett is gone (closed, crashed or ended) and left a boost.
-                        if ($levelLater -gt 0 -and ([DateTime]::UtcNow - $idleSince).TotalSeconds -ge {{LegionHelperProtocol.LevelAfterSeconds}}) { Take-BoostOff }
-                        if (([DateTime]::UtcNow - $idleSince).TotalSeconds -ge $idleSeconds -or (Should-End)) {
-                            if (-not $connect.IsCompleted) { $quit = $true; break }
-                        }
-                    }
-                    if ($quit) { break }
-                    $reader = New-Object System.IO.StreamReader($server, $utf8, $false, 1024, $true)
-                    $writer = New-Object System.IO.StreamWriter($server, $utf8, 1024, $true)
-                    $writer.AutoFlush = $true
-                    $writer.NewLine = "`n"
-                    try {
-                        $writer.WriteLine('{{LegionHelperProtocol.Greeting}}{{LegionHelperProtocol.Version}}')
-                        $read = $reader.ReadLineAsync()
-                        while ($true) {
-                            if ($read.Wait(100)) {
-                                $line = $read.Result
-                                if ($null -eq $line) { break }
-                                $writer.WriteLine((Answer $line))
-                                if ($quit) { break }
-                                $read = $reader.ReadLineAsync()
-                            }
-                            foreach ($note in @(Pending-Events)) { $writer.WriteLine($note) }
-                            if (Should-End) { $quit = $true; break }
-                        }
-                    } catch { }
-                    try { $server.Disconnect() } catch { }
-                    $idleSince = [DateTime]::UtcNow
-                }
+                {{HelperScripts.Serve(LegionHelperProtocol.Greeting + LegionHelperProtocol.Version, alone: $$"""
+                    # Scarlett is gone (closed, crashed or ended) and left a boost.
+                    if ($levelLater -gt 0 -and ([DateTime]::UtcNow - $idleSince).TotalSeconds -ge {{LegionHelperProtocol.LevelAfterSeconds}}) { Take-BoostOff }
+                    """)}}
                 Unregister-Event -SourceIdentifier 'ScarlettLegionMode' -ErrorAction SilentlyContinue
                 Unregister-Event -SourceIdentifier 'ScarlettLegionPower' -ErrorAction SilentlyContinue
                 $server.Dispose()
@@ -552,18 +497,8 @@ namespace Scarlett.Services.Power
                         try { (Get-WmiObject -Namespace root\WMI -Class LENOVO_GAMEZONE_DATA | Select-Object -First 1).SetSmartFanMode([uint32]{{LenovoFirmware.ModeBalanced}}) | Out-Null } catch { }
                         {{(fullFanOff ? $"try {{ (Get-WmiObject -Namespace root\\WMI -Class LENOVO_OTHER_METHOD | Select-Object -First 1).SetFeatureValue([uint32]0x{LenovoFirmware.FanFullSpeed:X8}, [uint32]0) | Out-Null }} catch {{ }}" : "")}}
                     } else {
-                        New-Item -ItemType Directory -Force (Split-Path $helper) | Out-Null
-                        Set-Content -LiteralPath $helper -Encoding UTF8 -Value @'
-                {{helperScript}}
-                '@
-                        # conhost --headless: no console window flashes over the game when the helper starts.
-                        $action = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument "--headless powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$helper`""
-                        $principal = New-ScheduledTaskPrincipal -UserId '{{Quote(user)}}' -LogonType Interactive -RunLevel Highest
-                        # The helper stays running while Scarlett is (it ends by itself a minute after Scarlett): no time limit,
-                        # and a start while it runs is ignored. Priority 4 is normal CPU, I/O and memory priority; the default,
-                        # 7, is below normal for all three, and a game at a low power limit then starves the helper.
-                        $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) -Priority 4
-                        Register-ScheduledTask -TaskName '{{HelperTask}}' -Action $action -Principal $principal -Settings $settings -Force | Out-Null
+                        {{HelperScripts.WriteFile(helperScript)}}
+                        {{HelperScripts.RegisterTask(HelperTask, user)}}
                     }
                     {{others}}
                 } catch {

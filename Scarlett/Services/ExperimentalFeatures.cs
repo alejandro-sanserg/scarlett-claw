@@ -99,7 +99,7 @@ namespace Scarlett.Services
         /// </summary>
         WindowsPower,
         /// <summary>
-        /// ROG Allys: Custom among the fan modes and Settings → Performance → Fan curve. Off, a chosen Custom counts as
+        /// ROG Allys and the MSI Claw: Custom among the fan modes and Settings → Performance → Fan curve. Off, a chosen Custom counts as
         /// Automatic everywhere and a curve in the firmware is taken off; the curve itself is kept.
         /// </summary>
         FanCurve,

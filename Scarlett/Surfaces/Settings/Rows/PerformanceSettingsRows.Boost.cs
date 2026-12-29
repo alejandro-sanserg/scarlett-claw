@@ -19,8 +19,12 @@ namespace Scarlett.Surfaces
         private IEnumerable<PadRow> BoostLimitsRow()
         {
             if (Sources.Select(PowerService.MakersLimits).FirstOrDefault(t => t != null) is not { } table) yield break;
-            string maker = PowerService.MakersSoftware;
-            string from = L10n.Format(table.Basis == LimitBasis.Read ? "BoostLimitsLike0" : "BoostLimitsBasedOn0", maker);
+            string from = table.Basis switch
+            {
+                LimitBasis.Read => L10n.Format("BoostLimitsLike0", PowerService.MakersSoftware),
+                LimitBasis.Published => L10n.Format("BoostLimitsBasedOn0", PowerService.MakersSoftware),
+                _ => Whose(table),
+            };
             yield return new PadRow
             {
                 Label = L10n.Get("BoostLimits"), Glyph = "\uE9D9", Indent = true, OpensPage = true,
@@ -32,27 +36,37 @@ namespace Scarlett.Surfaces
             };
         }
 
+        /// <summary>Whose limits the table holds: Scarlett's own where the maker publishes none.</summary>
+        private static string Whose(BoostTable table) => table.Basis == LimitBasis.Scarlett ? "Scarlett" : PowerService.MakersSoftware;
+
         private static string? BoostLimitsUnused() => SettingsStore.Data.StopBoosting ? L10n.Get("BoostLimitsUnused") : null;
 
         private void OpenBoostLimitsPage()
         {
             var panel = new PadPanel(PanelSide.Full, L10n.Get("PerformanceSection"), L10n.Get("BoostLimits"), settingsRows: true);
             var rows = new List<PadRow>();
+            string whose = PowerService.MakersSoftware;
             foreach (var source in Sources)
             {
                 if (PowerService.MakersLimits(source) is not { } table) continue;
+                whose = Whose(table);
                 foreach (string level in BoostSettings.Levels)
                 {
                     int watts = LevelWatts.Of(level, source);
                     if (watts <= 0) continue;
                     rows.Add(PadRow.Section($"{L10n.Get(source == PowerSource.Battery ? "OnBattery" : "PluggedIn")} · {L10n.Get(LevelWatts.NameKey(level))} · {watts} W"));
+                    if (PowerService.Backend is { OneBoostAbove: { } above })
+                    {
+                        rows.Add(BoostLimitRow(level, source, table, fast: false, above));
+                        continue;
+                    }
                     rows.Add(BoostLimitRow(level, source, table, fast: false));
                     rows.Add(BoostLimitRow(level, source, table, fast: true));
                 }
             }
             rows.Add(new PadRow
             {
-                Label = L10n.Format("ResetPowerLevelsTo0", PowerService.MakersSoftware), Glyph = "\uE777",
+                Label = L10n.Format("ResetPowerLevelsTo0", whose), Glyph = "\uE777",
                 Dimmed = () => !PowerService.BoostLimitsChanged,
                 Invoke = () =>
                 {
@@ -66,9 +80,10 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>One limit of a level: stepped a watt at a time between the other limits, with the maker's own under it once changed. Y puts it back.</summary>
-        private static PadRow BoostLimitRow(string level, PowerSource source, BoostTable table, bool fast)
+        private static PadRow BoostLimitRow(string level, PowerSource source, BoostTable table, bool fast, int? above = null)
         {
-            int Of(BoostLimits limits) => fast ? limits.Fast : limits.Slow;
+            bool one = above != null;
+            int Of(BoostLimits limits) => above is { } least ? BoostSettings.One(limits, least) : fast ? limits.Fast : limits.Slow;
             BoostLimits Now() => PowerService.LevelBoost(level, source) ?? default;
             BoostLimits Makers() => PowerService.MakersLevelBoost(level, source) ?? default;
             void Set(BoostLimits limits)
@@ -79,15 +94,15 @@ namespace Scarlett.Surfaces
             }
             return new PadRow
             {
-                Label = L10n.Get(fast ? "FastBoost" : "SlowBoost"), Glyph = fast ? "\uE945" : "\uEC4A", Stepper = true,
-                Detail = L10n.Get(fast ? "FastBoostDescription" : "SlowBoostDescription"),
+                Label = L10n.Get(one ? "OneBoost" : fast ? "FastBoost" : "SlowBoost"), Glyph = fast ? "\uE945" : "\uEC4A", Stepper = true,
+                Detail = L10n.Get(one ? "OneBoostDescription" : fast ? "FastBoostDescription" : "SlowBoostDescription"),
                 Value = () => $"{Of(Now())} W",
-                Note = () => Of(Now()) != Of(Makers()) ? $"{PowerService.MakersSoftware}: {Of(Makers())} W" : BoostLimitsUnused(),
+                Note = () => Of(Now()) != Of(Makers()) ? $"{Whose(table)}: {Of(Makers())} W" : BoostLimitsUnused(),
                 Fraction = () => Math.Clamp((Of(Now()) - PowerService.MinWatts) / (double)Math.Max(1, Of(table.Highest) - PowerService.MinWatts), 0, 1),
-                Adjust = dir => Set(BoostSettings.Step(Now(), fast, dir, table.Highest)),
+                Adjust = dir => Set(above is { } least ? BoostSettings.StepOne(Now(), dir, table.Highest, least) : BoostSettings.Step(Now(), fast, dir, table.Highest)),
                 ExtraLabel = () => Of(Now()) != Of(Makers()) ? L10n.Get("Reset") : null,
                 // Back as far as the other limit lets it: the slow one never ends above the fast one.
-                ExtraAction = () => Set(fast ? Now() with { Fast = Math.Max(Now().Slow, Makers().Fast) } : Now() with { Slow = Math.Min(Now().Fast, Makers().Slow) }),
+                ExtraAction = () => Set(one ? Makers() : fast ? Now() with { Fast = Math.Max(Now().Slow, Makers().Fast) } : Now() with { Slow = Math.Min(Now().Fast, Makers().Slow) }),
             };
         }
     }

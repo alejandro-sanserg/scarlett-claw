@@ -23,6 +23,8 @@ namespace Scarlett.Controls
             ["legion-go"] = (GoFront, GoTop),
             ["legion-go-2"] = (Go2Front, Go2Top),
             ["legion-go-s"] = (GoSFront, GoSTop),
+            // The MSI Claw's own (ClawModel.Id): drawn the same way.
+            ["claw-8-ex"] = (ClawDrawing.Front, ClawDrawing.Top),
         };
 
         internal static bool Has(string? profileId) => profileId != null && Models.ContainsKey(profileId);

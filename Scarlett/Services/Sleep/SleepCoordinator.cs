@@ -196,12 +196,13 @@ namespace Scarlett.Services.Sleep
                 Interlocked.Exchange(ref _screenOffUtc, DateTime.UtcNow.Ticks);
             }
             long offUtc = Interlocked.Read(ref _screenOffUtc);
-            // Nothing a device button holds down stays down through a sleep: the keys go up, and a Legion Go's held
-            // buttons and timed presses or holds are let go (the layer with them).
+            // Nothing a device button holds down stays down through a sleep: the keys go up, and a Legion Go's or a
+            // Claw's held buttons and timed presses or holds are let go (the layer with them).
             if (!on)
             {
                 DeviceButtonKeys.ReleaseAll("the screen turned off");
                 AllyButtons.LetGoLegionButtons();
+                AllyButtons.LetGoClawButtons();
             }
             _ui?.TryEnqueue(() =>
             {

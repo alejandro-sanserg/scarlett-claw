@@ -1,0 +1,333 @@
+# Keeps this Claw version of Scarlett up to date without anyone doing anything. Once a day:
+#
+#   merge     is there a new finished Scarlett release? Then our Claw changes go on top of it (scripts/claw/claw.py)
+#   check     does it build, and do all tests pass? (scripts/claw/check.ps1)
+#   repair    only if not: Claude fixes it (scripts/claw/repair.md)
+#   publish   checks it again on a clean machine, signs it and releases it; the app then offers it as an update
+#   tell      only if it still doesn't work: one issue, and that version isn't tried again on its own
+#
+# A change pushed to main by hand is released the same way, as a repair of the current version.
+#
+# Needs three repository secrets (Settings > Secrets and variables > Actions):
+#   SIGNING_PFX_BASE64, SIGNING_PFX_PASSWORD   our signing certificate, CN=ScarlettDev; always the same one
+#   CLAUDE_CODE_OAUTH_TOKEN                    from `claude setup-token`, lasts a year; uses the Claude subscription
+# Without the Claude token everything still runs, only an update that needs repairing waits.
+#
+# There is deliberately no pull_request trigger: nobody else's code gets near the secrets.
+name: Claw update
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  push:
+    branches: [main]
+    paths-ignore: ['.github/**', 'scripts/claw/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claw-update
+  cancel-in-progress: false
+
+env:
+  GIT_AUTHOR_NAME: github-actions[bot]
+  GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+  GIT_COMMITTER_NAME: github-actions[bot]
+  GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: read
+      actions: write
+    outputs:
+      work: ${{ steps.decide.outputs.work }}
+      merge: ${{ steps.pick.outputs.merge }}
+      clean: ${{ steps.merge.outputs.clean }}
+      version: ${{ steps.pick.outputs.version }}
+      upstream: ${{ steps.pick.outputs.upstream }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # GitHub stops daily jobs in a repository where nothing happened for 60 days. Switching it on again starts that over.
+      - name: Stay switched on
+        continue-on-error: true
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/claw-update.yml/enable"
+
+      - uses: actions/checkout@v4
+
+      - name: Test the update tool
+        run: python3 -m unittest discover -s scripts/claw
+
+      - name: Look for a new release
+        id: pick
+        run: |
+          # GitHub not answering is no news: tomorrow is another day.
+          if ! gh api 'repos/Eltarras/scarlett/releases?per_page=100' > "$RUNNER_TEMP/scarlett.json" ||
+             ! gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/own.json"; then
+            echo '::notice::GitHub did not answer. Trying again tomorrow.'
+            exit 0
+          fi
+          git fetch -q --depth 1 origin 'refs/tags/*:refs/tags/*'
+          python3 scripts/claw/claw.py pick --releases "$RUNNER_TEMP/scarlett.json" --own-releases "$RUNNER_TEMP/own.json"
+
+      - name: Leave a version alone that already failed
+        id: decide
+        env:
+          WORK: ${{ steps.pick.outputs.work }}
+          UPSTREAM: ${{ steps.pick.outputs.upstream }}
+        run: |
+          if [ "$WORK" = true ] && [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            told=$(gh issue list --state open --author 'app/github-actions' --json title --jq '.[].title')
+            if grep -qF "Scarlett $UPSTREAM " <<< "$told"; then
+              echo "::notice::$UPSTREAM did not work before and its issue is still open."
+              WORK=false
+            fi
+          fi
+          echo "work=$WORK" >> "$GITHUB_OUTPUT"
+
+      - name: Put our changes on top
+        id: merge
+        if: steps.decide.outputs.work == 'true' && steps.pick.outputs.merge == 'true'
+        env:
+          UPSTREAM: ${{ steps.pick.outputs.upstream }}
+        run: |
+          base=$(python3 -c "import json; print(json.load(open('scripts/claw/upstream.json'))['commit'])")
+          git fetch -q --no-tags --depth 1 https://github.com/Eltarras/scarlett.git "$base" "+refs/tags/$UPSTREAM:refs/upstream/new"
+          mkdir update
+          python3 scripts/claw/claw.py merge --upstream "$UPSTREAM" --commit refs/upstream/new --notes update/notes.md
+          git bundle create update/update.bundle HEAD..refs/heads/update refs/heads/update
+
+      - uses: actions/upload-artifact@v4
+        if: steps.merge.outcome == 'success'
+        with:
+          name: merged
+          path: update
+          retention-days: 7
+
+  check:
+    needs: merge
+    if: needs.merge.outputs.work == 'true' && needs.merge.outputs.merge == 'true' && needs.merge.outputs.clean == 'true'
+    # windows-2022 still ships Visual Studio's UWP workload, which the widget (.NET Native) needs.
+    runs-on: windows-2022
+    timeout-minutes: 45
+    outputs:
+      ok: ${{ steps.check.outcome == 'success' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: merged
+          path: ${{ runner.temp }}/update
+      - name: Build and test
+        id: check
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          git fetch -q "$env:RUNNER_TEMP\update\update.bundle" refs/heads/update
+          git checkout -q --detach FETCH_HEAD
+          ./scripts/claw/check.ps1 -Before HEAD~1 *>&1 | Tee-Object "$env:RUNNER_TEMP\check.txt"
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outcome == 'failure'
+        with:
+          name: check
+          path: ${{ runner.temp }}/check.txt
+          retention-days: 7
+
+  repair:
+    needs: [merge, check]
+    if: >-
+      !cancelled() && needs.merge.outputs.work == 'true' && needs.merge.outputs.merge == 'true'
+      && needs.merge.outputs.clean != '' && needs.check.outputs.ok != 'true'
+    runs-on: windows-2022
+    timeout-minutes: 120
+    outputs:
+      ok: ${{ steps.done.outputs.ok }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: merged
+          path: ${{ runner.temp }}/update
+      - uses: actions/download-artifact@v4
+        if: needs.check.result != 'skipped'
+        continue-on-error: true
+        with:
+          name: check
+          path: ${{ runner.temp }}/update
+      - name: Claude repairs it
+        id: claude
+        continue-on-error: true
+        timeout-minutes: 90
+        shell: pwsh
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          DISABLE_AUTOUPDATER: '1'
+        run: |
+          if (-not $env:CLAUDE_CODE_OAUTH_TOKEN) { throw 'No CLAUDE_CODE_OAUTH_TOKEN secret, so nobody can repair this update.' }
+          $update = "$env:RUNNER_TEMP\update"
+          git fetch -q "$update\update.bundle" refs/heads/update
+          git checkout -q --detach FETCH_HEAD
+          $task = @(Get-Content scripts\claw\repair.md -Raw)
+          $task += Get-Content "$update\notes.md" -Raw
+          if (Test-Path "$update\check.txt") {
+            $task += "The merge itself was clean, but the check failed. The end of its log:`n"
+            $task += (Get-Content "$update\check.txt" -Tail 150) -join "`n"
+          }
+          npm install --global --silent '@anthropic-ai/claude-code@latest'
+          if ($LASTEXITCODE -ne 0) { throw 'Claude Code could not be installed' }
+          $allowed = 'Read,Edit,Write,Glob,Grep'
+          foreach ($shell in 'Bash', 'PowerShell') {
+            foreach ($command in 'pwsh scripts/claw/check.ps1 *', 'dotnet *', 'python scripts/*', 'git diff *', 'git show *', 'git log *', 'git status *', 'git grep *') {
+              $allowed += ",$shell($command)"
+            }
+          }
+          $task -join "`n" | claude --print --permission-mode dontAsk --allowedTools $allowed --max-turns 200
+      # Whatever Claude said: the update counts only when it passes, here and again in publish.
+      - name: Does it pass now?
+        id: done
+        if: steps.claude.outcome == 'success'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          git add -A
+          git commit -q --amend --no-edit
+          ./scripts/claw/check.ps1 -Before HEAD~1 -Quick
+          New-Item -ItemType Directory repaired | Out-Null
+          git update-ref refs/heads/update HEAD
+          git bundle create repaired/update.bundle HEAD~1..refs/heads/update refs/heads/update
+          "ok=true" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        if: steps.done.outputs.ok == 'true'
+        with:
+          name: repaired
+          path: repaired
+          retention-days: 7
+
+  publish:
+    needs: [merge, check, repair]
+    if: >-
+      !cancelled() && needs.merge.outputs.work == 'true'
+      && (needs.merge.outputs.merge != 'true' || needs.check.outputs.ok == 'true' || needs.repair.outputs.ok == 'true')
+    runs-on: windows-2022
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      issues: write
+    outputs:
+      ok: ${{ steps.release.outputs.ok }}
+    env:
+      VERSION: ${{ needs.merge.outputs.version }}
+      UPSTREAM: ${{ needs.merge.outputs.upstream }}
+      MERGE: ${{ needs.merge.outputs.merge }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - uses: actions/download-artifact@v4
+        if: needs.merge.outputs.merge == 'true'
+        with:
+          name: ${{ needs.repair.outputs.ok == 'true' && 'repaired' || 'merged' }}
+          path: ${{ runner.temp }}/update
+
+      - name: Check it once more, before anything is signed
+        shell: pwsh
+        run: |
+          if ($env:MERGE -eq 'true') {
+            $before = git rev-parse HEAD
+            # With the check from main, not the one that came with the update.
+            Copy-Item -Recurse scripts\claw "$env:RUNNER_TEMP\claw"
+            git fetch -q "$env:RUNNER_TEMP\update\update.bundle" refs/heads/update
+            git checkout -q --detach FETCH_HEAD
+            if ((git rev-parse HEAD~1) -ne $before) { throw 'This update does not start from main.' }
+            python "$env:RUNNER_TEMP\claw\claw.py" guard --root . --before $before --repository $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE -ne 0) { throw 'The update changed something it may not change.' }
+            ./scripts/claw/check.ps1 -Before $before -Quick
+          } else {
+            ./scripts/claw/check.ps1 -Quick
+          }
+
+      - name: Import the signing certificate
+        shell: pwsh
+        env:
+          PFX: ${{ secrets.SIGNING_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.SIGNING_PFX_PASSWORD }}
+        run: |
+          if (-not $env:PFX) { throw 'No SIGNING_PFX_BASE64 secret, so nothing can be signed.' }
+          $path = Join-Path $env:RUNNER_TEMP 'signing.pfx'
+          [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($env:PFX))
+          try {
+            $password = ConvertTo-SecureString $env:PFX_PASSWORD -AsPlainText -Force
+            $cert = Import-PfxCertificate -FilePath $path -CertStoreLocation Cert:\CurrentUser\My -Password $password
+            if ($cert.Subject -ne 'CN=ScarlettDev') { throw "The certificate is for $($cert.Subject), not CN=ScarlettDev." }
+          } finally { Remove-Item $path -Force }
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          python scripts/claw/claw.py stamp $env:VERSION
+          if ($LASTEXITCODE -ne 0) { throw 'The version could not be set' }
+          powershell -ExecutionPolicy Bypass -File scripts\package.ps1 -Platform x64
+          if ($LASTEXITCODE -ne 0) { throw 'Packing failed' }
+
+      - name: Release it
+        id: release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $commit = git rev-parse HEAD
+          if ($env:MERGE -eq 'true') {
+            git push -q origin "${commit}:refs/heads/main"
+            if ($LASTEXITCODE -ne 0) { throw 'main could not be updated' }
+          }
+          $notes = @("[Scarlett $($env:UPSTREAM.Substring(1))](https://github.com/Eltarras/scarlett/releases/tag/$env:UPSTREAM) by Hussein Eltarras, with support for the MSI Claw 8 EX AI+.")
+          if ($env:MERGE -ne 'true') { $notes += 'Only the Claw part changed in this one.' }
+          $notes += 'Unofficial, and only for that device. Everywhere else, use the original.'
+          $notes -join "`n`n" | Set-Content "$env:RUNNER_TEMP\notes.md" -Encoding utf8
+          gh release create "v$env:VERSION" "dist\ScarlettSetup-$env:VERSION-x64.exe" --target $commit --latest `
+            --title "Scarlett $env:VERSION for the MSI Claw" --notes-file "$env:RUNNER_TEMP\notes.md"
+          if ($LASTEXITCODE -ne 0) { throw 'Publishing failed' }
+          "ok=true" >> $env:GITHUB_OUTPUT
+
+      - name: Close what this solves
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue list --state open --author 'app/github-actions' --json number --jq '.[].number' |
+            while read -r n; do gh issue close "$n" --comment "Solved: $VERSION is out."; done
+
+  tell:
+    needs: [merge, check, repair, publish]
+    if: "!cancelled() && needs.merge.outputs.work == 'true' && needs.publish.outputs.ok != 'true'"
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      UPSTREAM: ${{ needs.merge.outputs.upstream }}
+    steps:
+      - name: Say it once
+        run: |
+          title="Scarlett $UPSTREAM is not in your app yet"
+          if gh issue list --state open --author 'app/github-actions' --json title --jq '.[].title' | grep -qF "$title"; then exit 0; fi
+          gh issue create --title "$title" --assignee "$GITHUB_REPOSITORY_OWNER" --body "This update could not be finished on its own. The version on your Claw keeps working, and nothing was published.
+
+          Nothing to do right now: the next Scarlett release is tried again by itself. To have this one looked at, give Claude this link: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

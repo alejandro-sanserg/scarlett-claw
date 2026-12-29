@@ -43,7 +43,7 @@ namespace Scarlett.Services.Power
         internal static IPowerBackend? Backend => DetectedBackend.Value;
         private static readonly Lazy<IPowerBackend?> DetectedBackend = new(() =>
         {
-            IPowerBackend? found = (IPowerBackend?)AllyPower.Detect() ?? LegionPower.Detect();
+            IPowerBackend? found = (IPowerBackend?)AllyPower.Detect() ?? (IPowerBackend?)LegionPower.Detect() ?? ClawPower.Detect();
             // Dynamic waits as long as this device takes to show a new limit in the frame rate.
             if (found != null) DynamicPower.DeviceResponseSeconds = found.FrameResponseSeconds;
             return found;
@@ -66,7 +66,7 @@ namespace Scarlett.Services.Power
         internal static bool IsKept(string id) => Kept.Contains(id) && !IsMakersId(id);
 
         private static bool IsMakersId(string id) =>
-            id is ControlSoftware.ArmouryCrate or ControlSoftware.LegionSpace || ControlApps.Current.Any(app => app.Id == id && app.Maker);
+            id is ControlSoftware.ArmouryCrate or ControlSoftware.LegionSpace or ControlSoftware.MsiCenter || ControlApps.Current.Any(app => app.Id == id && app.Maker);
 
         /// <summary>
         /// Keep an app running beside whatever is in control, or stop keeping it: switches then leave it alone, and it
@@ -1535,6 +1535,7 @@ namespace Scarlett.Services.Power
                     DebugLogger.Log(refusal is not { } r ? "[Power] the limit is applied again"
                         : r.Restricted
                             ? $"[Power] the {r.Watts} W limit is held at {r.Held} W: the firmware allows {r.RangeMin?.ToString() ?? "?"}–{r.RangeMax?.ToString() ?? "?"} W now"
+                            : r.Unreadable ? $"[Power] the {r.Watts} W limit is not applied: the firmware refused it"
                             : $"[Power] the {r.Watts} W limit is not applied: the firmware reads {r.Sustained?.ToString() ?? "?"}/{r.SlowBoost?.ToString() ?? "?"}/{r.FastBoost?.ToString() ?? "?"} W, "
                                 + (r.Mode != null ? $"the maker's {r.Mode} mode is in force" : "the maker's mode couldn't be set either"));
                     Changed?.Invoke();
@@ -1563,7 +1564,7 @@ namespace Scarlett.Services.Power
         /// </summary>
         private static void WatchLimit()
         {
-            if (Backend is not ({ } backend and (AllyPower or LegionPower))) return;
+            if (Backend is not ({ } backend and (AllyPower or LegionPower or ClawPower))) return;
             var now = DateTime.UtcNow;
             bool eligible = Supported && ScarlettControl && !backend.Busy && _applied > 0 && _overrideWatts == null
                 && ForegroundGame != null && !GameSession.IsForeground(App.MainHwnd);

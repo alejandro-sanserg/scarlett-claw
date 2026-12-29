@@ -180,6 +180,12 @@
     <Compile Include="../Scarlett/Services/VideoMemoryRules.cs" Link="Services/VideoMemoryRules.cs" />
     <Compile Include="../Scarlett/Services/ControllerFeel.cs" Link="Services/ControllerFeel.cs" />
     <Compile Include="../Scarlett/Services/StickNavigation.cs" Link="Services/StickNavigation.cs" />
+    <Compile Include="../Scarlett/Services/Power/ClawModel.cs" Link="Power/ClawModel.cs" />
+    <Compile Include="../Scarlett/Services/Power/ClawScripts.cs" Link="Power/ClawScripts.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Claw/ClawFirmwareRules.cs" Link="Devices/Claw/ClawFirmwareRules.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Claw/ClawPadReports.cs" Link="Devices/Claw/ClawPadReports.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Claw/ClawControllerSettings.cs" Link="Devices/Claw/ClawControllerSettings.cs" />
+    <Compile Include="../Scarlett/Services/ClawButtons.cs" Link="Services/ClawButtons.cs" />
     <Compile Include="../Scarlett/Services/Power/LegionModel.cs" Link="Power/LegionModel.cs" />
     <Compile Include="../Scarlett/Services/Devices/Handheld.Family.cs" Link="Devices/Handheld.Family.cs" />
     <Compile Include="../Scarlett/Services/LegionButtons.cs" Link="Services/LegionButtons.cs" />
@@ -216,6 +222,7 @@
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionGyroReports.cs" Link="Devices/Legion/LegionGyroReports.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionMotionFacts.cs" Link="Devices/Legion/LegionMotionFacts.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionMotionReports.cs" Link="Devices/Legion/LegionMotionReports.cs" />
+    <Compile Include="../Scarlett/Services/Power/HelperScripts.cs" Link="Power/HelperScripts.cs" />
     <Compile Include="../Scarlett/Services/Power/LegionScripts.cs" Link="Power/LegionScripts.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionHelperProtocol.cs" Link="Devices/LegionHelperProtocol.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionPowerLevelRules.cs" Link="Devices/LegionPowerLevelRules.cs" />

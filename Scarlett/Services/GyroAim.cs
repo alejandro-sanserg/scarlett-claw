@@ -53,6 +53,12 @@ namespace Scarlett.Services
             return s;
         }
 
+        /// <summary>
+        /// A sensor's turning about its own axes as turning about right, top and out of the screen, for a chip that lies on
+        /// its side as in the MSI Claw: its second axis comes out of the screen, its third out of the lower edge.
+        /// </summary>
+        public static (double X, double Y, double Z) OnItsSide(double x, double y, double z) => (x, -z, y);
+
         /// <summary>The step nearest to value.</summary>
         public static int Nearest(int[] steps, int value) => steps.OrderBy(step => Math.Abs(step - value)).ThenBy(step => step).First();
 

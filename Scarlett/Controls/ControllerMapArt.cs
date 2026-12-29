@@ -32,7 +32,10 @@ namespace Scarlett.Controls
         /// of the device there, how much the tabs tilt (degrees, left side), and where the left back paddle sits.
         /// The right side is the mirror image. Measured from the drawings' outlines; the photos use their stick position.
         /// </summary>
-        private sealed record Marks(double ShoulderX, double TopY, double Tilt, Point Paddle);
+        private sealed record Marks(double ShoulderX, double TopY, double Tilt, Point Paddle, Shoulder? Shape = null, Point? DeviceButton = null);
+
+        /// <summary>The left trigger and bumper drawn as they look, where a level tab doesn't suit the device, and the middle of each.</summary>
+        private sealed record Shoulder(string Trigger, Point TriggerAt, string Bumper, Point BumperAt);
 
         private static readonly Marks XboxMarks = new(250, 44, -12, new Point(218, 262));
         private static readonly Dictionary<string, Marks> LegionMarks = new()
@@ -40,6 +43,11 @@ namespace Scarlett.Controls
             ["legion-go"] = new(112, 24, -3, new Point(92, 262)),
             ["legion-go-2"] = new(128, 30, -8, new Point(112, 262)),
             ["legion-go-s"] = new(118, 26, -6, new Point(98, 255)),
+            // The bumper is the strip round the upper corner (ClawDrawing.Front has the same two lines), the trigger shows
+            // behind it. The device button is the lower one of the two beside the screen.
+            ["claw-8-ex"] = new(112, 27, -20, new Point(150, 225), new Shoulder(
+                "M80,38 C84,22 98,12 118,11 C133,10 142,16 146,26 C120,26 96,30 80,38 Z", new Point(114, 20),
+                "M70,64 C84,50 112,41 134,35 C141,33 146,30 150,27 C112,27 81,36 69,67 Z", new Point(101, 38)), new Point(171.2, 92)),
         };
 
         private static readonly GamepadInputId[] PhotoButtons =
@@ -62,12 +70,13 @@ namespace Scarlett.Controls
         /// <param name="selected">Buttons to light up.</param>
         /// <param name="mapped">Buttons drawn a shade lighter (changed in the map).</param>
         /// <param name="paddles">Draw the back paddles (the device has them).</param>
+        /// <param name="deviceLeft">The device's own button on this side is lit up, where the picture has it; null: neither.</param>
         /// <param name="changed">
         /// Called when the picture should be made again: the device photo was still downloading and has arrived, or it
         /// failed to load. Null: keep what was drawn.
         /// </param>
-        public static ControllerMapArt Create(ISet<GamepadInputId> selected, ISet<GamepadInputId> mapped, bool paddles, Action? changed = null) =>
-            new(DeviceProfile.Get(SettingsStore.Data.DeviceProfile), selected, mapped, paddles, changed);
+        public static ControllerMapArt Create(ISet<GamepadInputId> selected, ISet<GamepadInputId> mapped, bool paddles, Action? changed = null, bool? deviceLeft = null) =>
+            new(DeviceProfile.Get(SettingsStore.Data.DeviceProfile), selected, mapped, paddles, changed, deviceLeft);
 
         /// <summary>
         /// The picture alone, scaled to fit (for the preview pane beside a menu): <paramref name="selected"/> lit up, the
@@ -106,7 +115,7 @@ namespace Scarlett.Controls
                 ? DesktopMap.Buttons.Where(id => ControllerMap.Exists(id) && ControllerMap.DesktopIsChanged(id)).ToHashSet()
                 : MappedButtons(ControllerMap.PadMap);
 
-        private ControllerMapArt(DeviceProfile device, ISet<GamepadInputId> selected, ISet<GamepadInputId> mapped, bool paddles, Action? changed)
+        private ControllerMapArt(DeviceProfile device, ISet<GamepadInputId> selected, ISet<GamepadInputId> mapped, bool paddles, Action? changed, bool? deviceLeft)
         {
             var overlay = new Canvas { Width = Width, Height = Height };
             Marks marks;
@@ -138,6 +147,8 @@ namespace Scarlett.Controls
                 marks = legion != null && LegionMarks.TryGetValue(device.Id, out var m) ? m : XboxMarks;
             }
             DrawMarks(overlay, marks, selected, mapped, paddles);
+            if (deviceLeft is { } onLeft && marks.DeviceButton is { } button)
+                Mark(overlay, LineDrawing.Pill(onLeft ? button.X : Width - button.X, button.Y, 19, 12, 90), on: true, isMapped: false);
             Element.Children.Add(overlay);
         }
 
@@ -171,8 +182,16 @@ namespace Scarlett.Controls
                 // The trigger sits behind and above the bumper, so it is drawn first.
                 var triggerAt = new Point(X(m.ShoulderX - 6), Math.Max(10, m.TopY - 19));
                 var bumperAt = new Point(X(m.ShoulderX + 8), m.TopY - 3);
-                Mark(overlay, LineDrawing.Pill(triggerAt.X, triggerAt.Y, 52, 17, tilt), trigger, selected, mapped);
-                Mark(overlay, LineDrawing.Pill(bumperAt.X, bumperAt.Y, 92, 12, tilt), bumper, selected, mapped);
+                string triggerShape = LineDrawing.Pill(triggerAt.X, triggerAt.Y, 52, 17, tilt), bumperShape = LineDrawing.Pill(bumperAt.X, bumperAt.Y, 92, 12, tilt);
+                if (m.Shape is { } own)
+                {
+                    triggerAt = new Point(X(own.TriggerAt.X), own.TriggerAt.Y);
+                    bumperAt = new Point(X(own.BumperAt.X), own.BumperAt.Y);
+                    triggerShape = left ? own.Trigger : Mirror(own.Trigger, Width);
+                    bumperShape = left ? own.Bumper : Mirror(own.Bumper, Width);
+                }
+                Mark(overlay, triggerShape, selected.Contains(trigger), mapped.Contains(trigger));
+                Mark(overlay, bumperShape, selected.Contains(bumper), mapped.Contains(bumper));
                 _anchors[trigger] = triggerAt;
                 _anchors[bumper] = bumperAt;
                 if (!paddles) continue;
@@ -184,9 +203,8 @@ namespace Scarlett.Controls
             }
         }
 
-        private static void Mark(Canvas overlay, string data, GamepadInputId id, ISet<GamepadInputId> selected, ISet<GamepadInputId> mapped)
+        private static void Mark(Canvas overlay, string data, bool on, bool isMapped)
         {
-            bool on = selected.Contains(id), isMapped = mapped.Contains(id);
             if (on) overlay.Children.Add(Shape(data, null, new SolidColorBrush(Palette.Alpha(Palette.Accent, 0x59)), 9, round: true));
             var shape = Shape(data,
                 new SolidColorBrush(on ? Accent : isMapped ? LineDrawing.Mapped : Palette.Alpha(LineDrawing.Idle, 0xE0)),

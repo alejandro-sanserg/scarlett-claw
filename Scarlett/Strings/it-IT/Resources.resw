@@ -1085,7 +1085,7 @@
     <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
   </data>  
 <data name="PowerUnavailableNotAnAlly" xml:space="preserve">
-    <value>Non disponibile: Scarlett non ha ancora il controllo di questo dispositivo (funziona sui modelli ROG Ally e Legion Go).</value>
+    <value>Non disponibile: Scarlett non ha ancora il controllo di questo dispositivo (funziona sui modelli ROG Ally, Legion Go e MSI Claw 8 EX AI+).</value>
     <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
   </data>  
 <data name="ReDownload" xml:space="preserve">
@@ -11164,7 +11164,7 @@ Menu · M    View · V</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>
   </data>
   <data name="FrameLimitNeedsPerformanceControl" xml:space="preserve">
-    <value>Non disponibile: Scarlett gestisce il limite di frame rate con i suoi controlli delle prestazioni, presenti sui modelli ROG Ally e Legion Go. L’impostazione di frame rate del gioco funziona comunque.</value>
+    <value>Non disponibile: Scarlett gestisce il limite di frame rate con i suoi controlli delle prestazioni, presenti sui modelli ROG Ally, Legion Go e MSI Claw 8 EX AI+. L’impostazione di frame rate del gioco funziona comunque.</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available where Scarlett has no power control (living-room PC, unknown handheld)</comment>
   </data>
   <data name="FrameTimeGraph" xml:space="preserve">
@@ -13434,5 +13434,113 @@ Non premere Installa in Epic: potrebbe scaricare di nuovo tutto il gioco.</value
   <data name="VrrNotBack" xml:space="preserve">
     <value>Il driver grafico non ha riportato il VRR com'era prima del gioco.</value>
     <comment>error after a game whose preset had changed VRR; the graphics driver refused to set it back</comment>
+  </data>
+  <data name="ClawDetail" xml:space="preserve">
+    <value>Intel Arc G3 Extreme</value>
+    <comment>DeviceProfile.cs — setup's device list, the line under MSI Claw 8 EX AI+</comment>
+  </data>
+  <data name="ClawMenuButton" xml:space="preserve">
+    <value>In basso a destra</value>
+    <comment>DeviceProfile.cs — setup's device list, the line under MSI Claw 8 EX AI+</comment>
+  </data>
+  <data name="OneBoost" xml:space="preserve">
+    <value>Picco</value>
+    <comment>DeviceProfile.cs — setup's device list, the line under MSI Claw 8 EX AI+</comment>
+  </data>
+  <data name="ClawFanCurveDescription" xml:space="preserve">
+    <value>La velocità delle ventole a ogni temperatura. Scarlett la segue finché è aperto; poi decide di nuovo il firmware.</value>
+    <comment>DeviceProfile.cs — setup's device list, the line under MSI Claw 8 EX AI+</comment>
+  </data>
+  <data name="ClawFanModeWithCurveDescription" xml:space="preserve">
+    <value>Automatico lascia le ventole al firmware di MSI. Silenzioso, Turbo e Personalizzato sono curve che Scarlett segue in base alla temperatura del chip.</value>
+    <comment>DeviceProfile.cs — setup's device list, the line under MSI Claw 8 EX AI+</comment>
+  </data>
+  <data name="ClawHelperNeeded" xml:space="preserve">
+    <value>Serve l'assistente di Scarlett: scegli di nuovo Scarlett in Controllo delle prestazioni</value>
+    <comment>ClawLink.cs — why a setting is off: the helper isn't installed</comment>
+  </data>
+  <data name="ClawFanModeDescription" xml:space="preserve">
+    <value>Automatico lascia le ventole al firmware di MSI. Silenzioso e Turbo sono curve che Scarlett segue in base alla temperatura del chip.</value>
+    <comment>ClawThermal.cs — Settings, Performance, Fan mode on an MSI Claw</comment>
+  </data>
+  <data name="PowerLevelsClaw" xml:space="preserve">
+    <value>MSI Claw</value>
+    <comment>ClawPowerLevels.cs — the only set of power levels on an MSI Claw</comment>
+  </data>
+  <data name="ClawPowerLevelsDescription" xml:space="preserve">
+    <value>Ciò che usano Silenzioso, Prestazioni e Turbo. MSI non pubblica i watt delle sue modalità, quindi questi sono di Scarlett. Cambia un livello qui sotto per impostarne i watt.</value>
+    <comment>ClawPowerLevels.cs — Settings, Performance, Power levels on an MSI Claw</comment>
+  </data>
+  <data name="OneBoostDescription" xml:space="preserve">
+    <value>Il massimo che il chip può usare per un po', circa un minuto e mezzo, prima di stabilizzarsi ai watt del livello.</value>
+    <comment>PerformanceSettingsRows.Boost.cs — the one boost an MSI Claw has</comment>
+  </data>
+  <data name="DeviceButtonClawLeft" xml:space="preserve">
+    <value>Pulsante in basso a sinistra</value>
+    <comment>DeviceButtons.cs — the MSI Claw's button at the lower left</comment>
+  </data>
+  <data name="DeviceButtonClawRight" xml:space="preserve">
+    <value>Pulsante in basso a destra</value>
+    <comment>DeviceButtons.cs — the MSI Claw's button at the lower right</comment>
+  </data>
+  <data name="PressLowerRightToResumeSuspendAdjust" xml:space="preserve">
+    <value>Premi il pulsante in basso a destra durante un gioco per riprendere, sospendere o regolare le impostazioni. In Scarlett apre lo stesso menu per energia e impostazioni.</value>
+    <comment>OnboardingPage.xaml.cs — setup, device control on an MSI Claw</comment>
+  </data>
+  <data name="BackButtonsClawNote" xml:space="preserve">
+    <value>M1 e M2 possono anche fungere da pulsante del controller. Si imposta nel controller stesso e vale finché Scarlett controlla il dispositivo.</value>
+    <comment>ClawController.cs — controller settings, note on the MSI Claw's back buttons</comment>
+  </data>
+  <data name="ClawDescription" xml:space="preserve">
+    <value>Scarlett può gestire energia, ventole e limite di carica di questa Claw e usare i due pulsanti in basso e quelli posteriori. È una novità, quindi MSI Center M resta al comando finché non scegli il controllo di Scarlett. Resta comunque installato: i pulsanti in basso ne hanno bisogno.</value>
+    <comment>OnboardingPage.xaml.cs — setup, an MSI Claw was recognized</comment>
+  </data>
+  <data name="ClawControlTitle" xml:space="preserve">
+    <value>Lascia che Scarlett controlli la tua Claw</value>
+    <comment>FeatureSteps.Legion.cs — update screen, device control on an MSI Claw</comment>
+  </data>
+  <data name="ClawControlBody" xml:space="preserve">
+    <value>MSI Center M controlla ancora la tua Claw. Con Scarlett al comando, energia, ventole e limite di carica si regolano dal menu in gioco, da Command Center e dalle Impostazioni di Scarlett.</value>
+    <comment>FeatureSteps.Legion.cs — under the title</comment>
+  </data>
+  <data name="ClawControlLevelsDescription" xml:space="preserve">
+    <value>Silenzioso, Prestazioni e Turbo, anche per singolo gioco, dal menu in gioco o con LT / RT.</value>
+    <comment>FeatureSteps.Legion.cs — the power levels line</comment>
+  </data>
+  <data name="ClawControlApprovalDescription" xml:space="preserve">
+    <value>Scarlett installa un piccolo assistente e spegne MSI Center M. Resta installato, perché i pulsanti in basso ne hanno bisogno. La stessa approvazione permette alla sospensione avanzata di seguire il pulsante di accensione. Puoi restituire il controllo nelle Impostazioni.</value>
+    <comment>FeatureSteps.Legion.cs — the one approval</comment>
+  </data>
+  <data name="ClawHelperTitle" xml:space="preserve">
+    <value>Aggiorna l'assistente di Scarlett per la Claw</value>
+    <comment>FeatureSteps.Legion.cs — an older Scarlett's helper is in place</comment>
+  </data>
+  <data name="ClawHelperBody" xml:space="preserve">
+    <value>Scarlett controlla la tua Claw con un assistente installato da una versione precedente. Questa versione ne porta uno più recente.</value>
+    <comment>FeatureSteps.Legion.cs — under the title</comment>
+  </data>
+  <data name="ClawSleepBody" xml:space="preserve">
+    <value>Con la sospensione avanzata il pulsante di accensione mette in pausa il gioco in Quick Resume e sospende alla maniera di Scarlett. La configurazione richiede un minuto.</value>
+    <comment>FeatureSteps.Legion.cs — Enhanced sleep on an MSI Claw</comment>
+  </data>
+  <data name="ClawSleepPressNow" xml:space="preserve">
+    <value>Premi il tasto di accensione e aspetta 10 secondi. Solo questa volta la tua Claw va in sospensione nel modo normale di Windows. Poi premilo di nuovo per riattivarla e Scarlett completerà la configurazione qui.</value>
+    <comment>FeatureSteps.Legion.cs — waiting for the first press</comment>
+  </data>
+  <data name="LimitNotAppliedPlain0" xml:space="preserve">
+    <value>Il firmware non accetta il limite di {0} W. Scarlett continua a provare. Riavviare il dispositivo può risolvere.</value>
+    <comment>LimitNoticeRules.cs — Power card, the firmware refused a limit and says nothing about the one it holds; {0} watts</comment>
+  </data>
+  <data name="LimitNotAppliedPlainToast0" xml:space="preserve">
+    <value>Il limite di potenza di {0} W non viene applicato.</value>
+    <comment>LimitNoticeRules.cs — notification for the same; {0} watts</comment>
+  </data>
+  <data name="DeviceBackButtonsClawDescription" xml:space="preserve">
+    <value>I due tasti sul retro. Un tasto o una combinazione resta premuto finché il tasto è tenuto premuto; un’azione viene eseguita una volta per ogni pressione.</value>
+    <comment>ControllerPages.cs — controller settings, description of the MSI Claw's back buttons</comment>
+  </data>
+  <data name="SecondaryBackButtonClawNote" xml:space="preserve">
+    <value>Sperimentale: un tasto premuto mentre tieni premuto il tasto posteriore raggiunge comunque il gioco come sé stesso, e viene eseguita anche la sua funzione secondaria.</value>
+    <comment>ControllerMap.cs — controller settings, note on secondary functions held by an MSI Claw back button</comment>
   </data>
 </root>

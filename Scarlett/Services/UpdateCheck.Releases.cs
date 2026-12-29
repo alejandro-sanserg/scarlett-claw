@@ -13,7 +13,7 @@ namespace Scarlett.Services
     /// </summary>
     public static partial class UpdateCheck
     {
-        private const string Repository = "Eltarras/scarlett";
+        private const string Repository = "alejandro-sanserg/scarlett-claw";
 
         public enum State { NotChecked, UpToDate, Available, MissingInstaller, Failed }
 

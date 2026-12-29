@@ -15,9 +15,9 @@ namespace Scarlett.Services.Power
 
         private static string AddScript(ControlAppState maker)
         {
-            bool legion = maker.Id == ControlSoftware.LegionSpace;
-            string add = MakerReturnScripts.AddScript(legion ? LegionScripts.Services : ArmouryCrateScripts.Services, PackageName,
-                ArmouryCrateServices.WidgetFamily, legion ? null : ArmouryCrateScripts.ArmouryCrateWidget);
+            bool legion = maker.Id == ControlSoftware.LegionSpace, claw = maker.Id == ControlSoftware.MsiCenter;
+            string add = MakerReturnScripts.AddScript(legion ? LegionScripts.Services : claw ? ClawScripts.Services : ArmouryCrateScripts.Services, PackageName,
+                ArmouryCrateServices.WidgetFamily, legion || claw ? null : ArmouryCrateScripts.ArmouryCrateWidget, claw ? ClawScripts.Tasks : null);
             if (add.Length == 0) DebugLogger.Log("[Power] the package name isn't known: uninstalling Scarlett won't give the device back by itself");
             return add;
         }

@@ -19,6 +19,11 @@ namespace Scarlett.Services
         LegionGo,
         /// <summary>Legion Go S: Legion L and Legion R only (Scarlett doesn't read its back buttons).</summary>
         LegionGoS,
+        /// <summary>
+        /// MSI Claw 8 EX: the lower left button (reported as Library) and the lower right one (as Command Center, so it
+        /// opens the menu), and the two back buttons (<see cref="ClawButtons"/>).
+        /// </summary>
+        Claw,
     }
 
     /// <summary>A device button's slots, each per map: Press, Hold, and Secondary (what a press does while the secondary layer is held).</summary>
@@ -158,6 +163,16 @@ namespace Scarlett.Services
             new(WheelClick, "DeviceButtonWheelClick", DeviceButtonPlace.Back, 70),
         };
 
+        /// <summary>The MSI Claw's back buttons: M1 on the right, M2 on the left, seen from the front.</summary>
+        internal const string ClawM1 = "clawM1", ClawM2 = "clawM2";
+
+        /// <summary>The Claw's back buttons. The controller itself makes them another button or a key (Devices.ClawBackButtons), so both have a remap code.</summary>
+        private static readonly DeviceButtonInfo[] ClawExtras =
+        {
+            new(ClawM1, "DeviceButtonM1", DeviceButtonPlace.Back, 10, RemapCode: 1),
+            new(ClawM2, "DeviceButtonM2", DeviceButtonPlace.Back, 20, RemapCode: 2),
+        };
+
         /// <summary>
         /// The controller buttons a device button can be (<see cref="DeviceFunction.Pad"/>), in display order. The stick
         /// directions the controller could also send are left out.
@@ -180,11 +195,16 @@ namespace Scarlett.Services
         internal static IReadOnlyList<DeviceButtonInfo> RemappableOn(DeviceButtonFamily family) =>
             ExtrasOn(family).Where(e => e.RemapCode != null).OrderBy(e => e.Order).ToArray();
 
-        private static readonly Dictionary<string, DeviceButtonInfo> ExtrasById = LegionGoExtras.ToDictionary(e => e.Id);
+        private static readonly Dictionary<string, DeviceButtonInfo> ExtrasById = LegionGoExtras.Concat(ClawExtras).ToDictionary(e => e.Id);
 
         /// <summary>A family's extra buttons, in their order; none on the Allys and the Go S.</summary>
         internal static IReadOnlyList<DeviceButtonInfo> ExtrasOn(DeviceButtonFamily family) =>
-            family == DeviceButtonFamily.LegionGo ? LegionGoExtras : Array.Empty<DeviceButtonInfo>();
+            family switch
+            {
+                DeviceButtonFamily.LegionGo => LegionGoExtras,
+                DeviceButtonFamily.Claw => ClawExtras,
+                _ => Array.Empty<DeviceButtonInfo>(),
+            };
 
         /// <summary>An extra button by its id, on any family, or null for the chip slots, the Xbox button and unknown ids.</summary>
         internal static DeviceButtonInfo? Extra(string button) => ExtrasById.GetValueOrDefault(button);
@@ -217,6 +237,9 @@ namespace Scarlett.Services
         /// <summary>The Legion Go line-up, whose buttons are Scarlett's only while it controls the device.</summary>
         internal static bool IsLegion(DeviceButtonFamily family) => family is DeviceButtonFamily.LegionGo or DeviceButtonFamily.LegionGoS;
 
+        /// <summary>The device's maker opens its own app on these buttons, so they are Scarlett's only while it controls the device.</summary>
+        internal static bool OnlyInControl(DeviceButtonFamily family) => IsLegion(family) || family == DeviceButtonFamily.Claw;
+
         // ------------------------------------------------------------------ devices
 
         /// <summary>
@@ -247,6 +270,8 @@ namespace Scarlett.Services
                 (DeviceButtonFamily.XboxAlly, false) => "DeviceButtonLibrary",
                 (DeviceButtonFamily.Ally, true) => "DeviceButtonCommandCenter",
                 (DeviceButtonFamily.Ally, false) => "DeviceButtonArmouryCrate",
+                (DeviceButtonFamily.Claw, true) => "DeviceButtonClawRight",
+                (DeviceButtonFamily.Claw, false) => "DeviceButtonClawLeft",
                 (_, true) => "DeviceButtonLegionL",
                 _ => "DeviceButtonLegionR",
             };
@@ -256,7 +281,8 @@ namespace Scarlett.Services
         /// Legion L), the Xbox button (top left), and an extra button placed there.
         /// </summary>
         internal static bool IsLeft(DeviceButtonFamily family, string button) =>
-            Extra(button) is { } extra ? extra.Place == DeviceButtonPlace.Left : button == Xbox || button == CommandCenter;
+            Extra(button) is { } extra ? extra.Place == DeviceButtonPlace.Left
+            : button == Xbox || button == (family == DeviceButtonFamily.Claw ? Library : CommandCenter);
 
         /// <summary>
         /// Whether a button has the slot on a device at all. The Ally and Ally X have no Command Center hold: the device
@@ -281,7 +307,8 @@ namespace Scarlett.Services
             return slot switch
             {
                 DeviceSlot.Press => true,
-                DeviceSlot.Hold => IsLegion(family) || HoldShortcuts.SlotCanHold(button, family == DeviceButtonFamily.XboxAlly),
+                // The Claw tells of a press only, never of the release; holding the left one is Windows' own way to all windows.
+                DeviceSlot.Hold => family != DeviceButtonFamily.Claw && (IsLegion(family) || HoldShortcuts.SlotCanHold(button, family == DeviceButtonFamily.XboxAlly)),
                 _ => !IsLegion(family) || HasLayerButtons(family),
             };
         }
@@ -298,7 +325,7 @@ namespace Scarlett.Services
         {
             if (family == null || HoldShortcuts.SlotFor(code) is not { } button) return false;
             if (thirdPartyHasButtons && button == Library) return false;
-            if (IsLegion(family.Value)) return scarlettControl;
+            if (OnlyInControl(family.Value)) return scarlettControl;
             return code == AllyButtonGestures.ArmouryCratePress || scarlettControl;
         }
 
@@ -333,7 +360,7 @@ namespace Scarlett.Services
             _ when Extra(button) is { } extra => slot == DeviceSlot.Press ? DeviceFunction.Of(extra.PressDefault) : DeviceFunction.None,
             _ when button == Xbox => DeviceFunction.LeftToWindows,
             DeviceSlot.Press => DeviceFunction.Of(button == CommandCenter ? Menu : OpenLibrary),
-            _ when family is { } f && IsLegion(f) => DeviceFunction.None,
+            _ when family is { } f && OnlyInControl(f) => DeviceFunction.None,
             _ => DeviceFunction.Of(HoldShortcuts.Default(button)),
         };
 

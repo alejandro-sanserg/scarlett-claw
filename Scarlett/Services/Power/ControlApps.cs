@@ -23,6 +23,7 @@ namespace Scarlett.Services.Power
         private static volatile Snapshot? _last;
 
         private static bool Legion => PowerService.Backend is LegionPower;
+        private static bool Claw => PowerService.Backend is ClawPower;
 
         /// <summary>The last look (the maker's software alone until the first one). Never blocks.</summary>
         public static ControlAppState[] Current => _last?.Apps ?? new[] { MakerUnknown() };
@@ -47,6 +48,7 @@ namespace Scarlett.Services.Power
             {
                 apps = Legion
                     ? new[] { LegionSpaceState(), HandheldCompanionState() }
+                    : Claw ? new[] { MsiCenterState(), HandheldCompanionState() }
                     : PowerService.Backend != null
                         ? new[] { ArmouryCrateState(), GHelperState(), HandheldCompanionState() }
                         : new[] { ArmouryCrateState() };
@@ -69,7 +71,9 @@ namespace Scarlett.Services.Power
 
         private static string? _summary;
 
-        private static ControlAppState MakerUnknown() => Legion
+        private static ControlAppState MakerUnknown() => Claw
+            ? new(ControlSoftware.MsiCenter, Power.MsiCenter.Name, false, false, Scripted: true, Maker: true)
+            : Legion
             ? new(ControlSoftware.LegionSpace, "Legion Space", false, false, Scripted: true, Maker: true)
             : new(ControlSoftware.ArmouryCrate, "Armoury Crate", false, false, Scripted: true, Maker: true);
 
@@ -79,6 +83,12 @@ namespace Scarlett.Services.Power
             // Only asked where it is installed: the question answers "not installed" by throwing, at every look.
             return new(ControlSoftware.ArmouryCrate, "Armoury Crate", installed, ArmouryCrateServices.Running, Scripted: true, Maker: true,
                 Off: installed && ArmouryCrateServices.SwitchedOff());
+        }
+
+        private static ControlAppState MsiCenterState()
+        {
+            bool running = Power.MsiCenter.Running;
+            return new(ControlSoftware.MsiCenter, Power.MsiCenter.Name, running || Power.MsiCenter.Installed, running, Scripted: true, Maker: true);
         }
 
         private static ControlAppState LegionSpaceState()

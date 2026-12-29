@@ -16,6 +16,7 @@ namespace Scarlett.Services.Power
                 return r.RangeMin == null || r.RangeMax == null || r.RangeMin == r.RangeMax
                     ? ("LimitRestrictedFixed01", new object?[] { r.Watts, r.Held })
                     : ("LimitRestricted0123", new object?[] { r.Watts, r.Held, r.RangeMin, r.RangeMax });
+            if (r.Unreadable) return ("LimitNotAppliedPlain0", new object?[] { r.Watts });
             return r.Mode != null
                 ? ("LimitNotAppliedReads01234", new object?[] { r.Watts, r.Mode, Reads(r.Sustained), Reads(r.SlowBoost), Reads(r.FastBoost) })
                 : ("LimitNotApplied0123", new object?[] { r.Watts, Reads(r.Sustained), Reads(r.SlowBoost), Reads(r.FastBoost) });
@@ -28,6 +29,7 @@ namespace Scarlett.Services.Power
         internal static (string Key, object?[] Values, NoticeKind Kind) Toast(LimitRefusal r)
         {
             if (r.Restricted) return ("LimitRestrictedToast01", new object?[] { r.Watts, r.Held }, NoticeKind.Info);
+            if (r.Unreadable) return ("LimitNotAppliedPlainToast0", new object?[] { r.Watts }, NoticeKind.Error);
             return r.Mode != null
                 ? ("LimitNotAppliedReadsToast012", new object?[] { r.Watts, r.Mode, Reads(r.Sustained) }, NoticeKind.Error)
                 : ("LimitNotAppliedReadsToast01", new object?[] { r.Watts, Reads(r.Sustained) }, NoticeKind.Error);

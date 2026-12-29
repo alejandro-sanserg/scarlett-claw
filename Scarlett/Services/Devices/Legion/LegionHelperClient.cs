@@ -21,6 +21,7 @@ namespace Scarlett.Services.Devices
     {
         private readonly string _pipeName;
         private readonly string _task;
+        private readonly string _logTag;
         private readonly object _connectGate = new();
         private readonly object _writeGate = new();
         private readonly ConcurrentDictionary<int, TaskCompletionSource<string?>> _pending = new();
@@ -32,8 +33,10 @@ namespace Scarlett.Services.Devices
         /// <summary>No new attempt to start or reach the helper before this (Environment.TickCount64, so setting the clock back doesn't hold it up), after one failed.</summary>
         private long _retryAfter = long.MinValue;
 
-        internal LegionHelperClient(string pipeName, string task)
+        /// <param name="logTag">What its lines in the log begin with; the MSI Claw's helper speaks the same protocol.</param>
+        internal LegionHelperClient(string pipeName, string task, string logTag = "Lenovo")
         {
+            _logTag = logTag;
             _pipeName = pipeName;
             _task = task;
         }
@@ -63,7 +66,7 @@ namespace Scarlett.Services.Devices
             switch (_backlog.Decide(command))
             {
                 case LegionSendDecision.SkipFirst:
-                    DebugLogger.Log($"[Lenovo] helper: '{command}' not sent, {_backlog.Unanswered} earlier request(s) unanswered; polls wait until it answers");
+                    DebugLogger.Log($"[{_logTag}] helper: '{command}' not sent, {_backlog.Unanswered} earlier request(s) unanswered; polls wait until it answers");
                     return null;
                 case LegionSendDecision.Skip:
                     return null;
@@ -80,14 +83,14 @@ namespace Scarlett.Services.Devices
             catch (Exception ex) when (ex is IOException or ObjectDisposedException or NullReferenceException)
             {
                 _pending.TryRemove(id, out _);
-                DebugLogger.Log($"[Lenovo] helper: '{command}' not sent ({ex.GetType().Name})");
+                DebugLogger.Log($"[{_logTag}] helper: '{command}' not sent ({ex.GetType().Name})");
                 Drop(_generation);
                 return null;
             }
             if (answer.Task.Wait(timeoutMs)) return answer.Task.Result;
             _pending.TryRemove(id, out _);
             _backlog.TimedOut(id);
-            DebugLogger.Log($"[Lenovo] helper: no answer to '{command}' within {timeoutMs} ms");
+            DebugLogger.Log($"[{_logTag}] helper: no answer to '{command}' within {timeoutMs} ms");
             return null;
         }
 
@@ -107,7 +110,7 @@ namespace Scarlett.Services.Devices
                 long deadline = Environment.TickCount64 + 8_000;
                 while (Environment.TickCount64 < deadline)
                     if (TryConnect(500)) return true;
-                DebugLogger.Log("[Lenovo] helper: started, but its pipe didn't open within 8 s");
+                DebugLogger.Log($"[{_logTag}] helper: started, but its pipe didn't open within 8 s");
                 _retryAfter = Environment.TickCount64 + 10_000;
                 return false;
             }
@@ -124,13 +127,13 @@ namespace Scarlett.Services.Devices
                 {
                     UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true,
                 });
-                if (start == null) { DebugLogger.Log("[Lenovo] helper: schtasks could not be started"); return false; }
+                if (start == null) { DebugLogger.Log($"[{_logTag}] helper: schtasks could not be started"); return false; }
                 string error = start.StandardError.ReadToEnd().Trim();
                 start.WaitForExit(10000);
-                if (start.ExitCode == 0) { DebugLogger.Log("[Lenovo] helper: its task was started"); return true; }
-                DebugLogger.Log($"[Lenovo] helper: its task didn't start (exit {start.ExitCode}): {error}");
+                if (start.ExitCode == 0) { DebugLogger.Log($"[{_logTag}] helper: its task was started"); return true; }
+                DebugLogger.Log($"[{_logTag}] helper: its task didn't start (exit {start.ExitCode}): {error}");
             }
-            catch (Exception ex) { DebugLogger.Log($"[Lenovo] helper: schtasks failed: {ex.Message}"); }
+            catch (Exception ex) { DebugLogger.Log($"[{_logTag}] helper: schtasks failed: {ex.Message}"); }
             return false;
         }
 
@@ -141,7 +144,7 @@ namespace Scarlett.Services.Devices
             catch (Exception ex) when (ex is TimeoutException or IOException or UnauthorizedAccessException)
             {
                 pipe.Dispose();
-                if (ex is UnauthorizedAccessException) DebugLogger.Log($"[Lenovo] helper: its pipe refused this account ({ex.Message})");
+                if (ex is UnauthorizedAccessException) DebugLogger.Log($"[{_logTag}] helper: its pipe refused this account ({ex.Message})");
                 return false;
             }
             if (!OwnedByAdministrators(pipe))
@@ -155,7 +158,7 @@ namespace Scarlett.Services.Devices
             int? version = greeting.Wait(3000) ? LegionHelperProtocol.GreetingVersion(greeting.Result) : null;
             if (version == null)
             {
-                DebugLogger.Log("[Lenovo] helper: no greeting on its pipe");
+                DebugLogger.Log($"[{_logTag}] helper: no greeting on its pipe");
                 reader.Dispose();
                 pipe.Dispose();
                 return false;
@@ -167,7 +170,7 @@ namespace Scarlett.Services.Devices
             _writer = new StreamWriter(pipe, new UTF8Encoding(false), 1024, leaveOpen: true) { AutoFlush = true, NewLine = "\n" };
             _pipe = pipe;
             new Thread(() => Read(reader, generation)) { IsBackground = true, Name = "Legion helper pipe" }.Start();
-            DebugLogger.Log($"[Lenovo] helper connected (protocol {version})");
+            DebugLogger.Log($"[{_logTag}] helper connected (protocol {version})");
             RaiseAnswering();
             return true;
         }
@@ -176,16 +179,16 @@ namespace Scarlett.Services.Devices
         /// The helper makes its pipe owned by Administrators; an ordinary program can't. So a pipe of that name owned by
         /// anyone else isn't the helper.
         /// </summary>
-        private static bool OwnedByAdministrators(NamedPipeClientStream pipe)
+        private bool OwnedByAdministrators(NamedPipeClientStream pipe)
         {
             try
             {
                 var owner = pipe.GetAccessControl().GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
                 if (owner != null && (owner.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid) || owner.IsWellKnown(WellKnownSidType.LocalSystemSid)))
                     return true;
-                DebugLogger.Log($"[Lenovo] helper: a pipe named like the helper's is owned by {owner?.Value ?? "nobody"}, not Administrators: not used");
+                DebugLogger.Log($"[{_logTag}] helper: a pipe named like the helper's is owned by {owner?.Value ?? "nobody"}, not Administrators: not used");
             }
-            catch (Exception ex) { DebugLogger.Log($"[Lenovo] helper: its pipe's owner not readable ({ex.GetType().Name} {ex.Message}): not used"); }
+            catch (Exception ex) { DebugLogger.Log($"[{_logTag}] helper: its pipe's owner not readable ({ex.GetType().Name} {ex.Message}): not used"); }
             return false;
         }
 
@@ -202,17 +205,17 @@ namespace Scarlett.Services.Devices
                     if (_pending.TryRemove(reply.Id, out var waiting)) waiting.TrySetResult(reply.Answer);
                     if (caughtUp)
                     {
-                        DebugLogger.Log("[Lenovo] helper: answering again (caught up with requests that had timed out)");
+                        DebugLogger.Log($"[{_logTag}] helper: answering again (caught up with requests that had timed out)");
                         RaiseAnswering();
                     }
                 }
             }
             catch (Exception ex) when (ex is IOException or ObjectDisposedException or InvalidOperationException) { }
-            catch (Exception ex) { DebugLogger.Log($"[Lenovo] helper pipe: {ex.GetType().Name} {ex.Message}"); }
+            catch (Exception ex) { DebugLogger.Log($"[{_logTag}] helper pipe: {ex.GetType().Name} {ex.Message}"); }
             reader.Dispose();
             if (Drop(generation))
             {
-                DebugLogger.Log("[Lenovo] helper disconnected");
+                DebugLogger.Log($"[{_logTag}] helper disconnected");
                 Disconnected?.Invoke();
             }
         }
@@ -220,7 +223,7 @@ namespace Scarlett.Services.Devices
         private void RaiseAnswering()
         {
             try { Answering?.Invoke(); }
-            catch (Exception ex) { DebugLogger.Log($"[Lenovo] helper answering: {ex.GetType().Name} {ex.Message}"); }
+            catch (Exception ex) { DebugLogger.Log($"[{_logTag}] helper answering: {ex.GetType().Name} {ex.Message}"); }
         }
 
         /// <summary>Close the connection of this generation, if it is still the current one. True when it was.</summary>

@@ -25,6 +25,9 @@ namespace Scarlett.Models
             .Select(handheld => new DeviceProfile(handheld.Id, handheld.Name, handheld.IsExperimental ? "" : "OLED · Detachable controllers",
                 IsExperimental: handheld.IsExperimental, DetailKey: handheld.IsExperimental ? null : "LegionGo2Detail")).ToArray();
 
+        private static readonly DeviceProfile[] ClawProfiles = ClawModel.Models
+            .Select(model => new DeviceProfile(model.Id, model.Name, "Intel Arc G3 Extreme", IsExperimental: model.IsExperimental, DetailKey: "ClawDetail")).ToArray();
+
         private static readonly DeviceProfile[] AllyProfiles = AllyModel.Models.Select(model => new DeviceProfile(
             model.BoardPrefix, model.Name,
             model.BoardPrefix switch
@@ -44,7 +47,7 @@ namespace Scarlett.Models
             })).ToArray();
 
         internal static readonly DeviceProfile[] All =
-            AllyProfiles.Concat(LegionProfiles).Concat(new[]
+            AllyProfiles.Concat(LegionProfiles).Concat(ClawProfiles).Concat(new[]
             {
                 OtherHandheld,
                 new DeviceProfile(DesktopId, "Living-room PC", "Full-screen on a TV with a controller",
@@ -52,7 +55,8 @@ namespace Scarlett.Models
             }).ToArray();
 
         internal static DeviceProfile? Detected => Array.Find(AllyProfiles, profile => profile.Ally == AllyModel.Current)
-            ?? Array.Find(LegionProfiles, profile => profile.Id == LegionHandheld.Current?.Id);
+            ?? Array.Find(LegionProfiles, profile => profile.Id == LegionHandheld.Current?.Id)
+            ?? Array.Find(ClawProfiles, profile => profile.Id == ClawModel.Current?.Id);
         internal static DeviceProfile Get(string? id) => Array.Find(All, profile => profile.Id == id) ?? Detected ?? OtherHandheld;
         internal string DisplayName => IsExperimental ? L10n.Format("ExperimentalDeviceName", Name) : LocalizedName;
 

@@ -244,6 +244,7 @@ namespace Scarlett.Surfaces
             {
                 ControlSoftware.ArmouryCrate => "Armoury Crate",
                 ControlSoftware.LegionSpace => "Legion Space",
+                ControlSoftware.MsiCenter => MsiCenter.Name,
                 ControlSoftware.GHelper => "G-Helper",
                 ControlSoftware.HandheldCompanion => "Handheld Companion",
                 _ => PowerService.OemSoftware,

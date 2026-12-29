@@ -800,5 +800,14 @@ namespace Scarlett.Tests
             // A handheld whose maker's software isn't running (or isn't there): nobody else has it.
             Assert.Null(Holder(false, null, ArmouryCrate(false)));
         }
+
+        /// <summary>The MSI Claw's sensor lies on its side: turning about its third axis is turning the view left and right.</summary>
+        [Fact]
+        public void AChipOnItsSideTurnsWithTheScreen()
+        {
+            Assert.Equal((1, 0, 0), GyroAim.OnItsSide(1, 0, 0));
+            Assert.Equal((0, 0, 1), GyroAim.OnItsSide(0, 1, 0));
+            Assert.Equal((0, -1, 0), GyroAim.OnItsSide(0, 0, 1));
+        }
     }
 }

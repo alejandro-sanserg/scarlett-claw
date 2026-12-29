@@ -950,6 +950,7 @@ namespace Scarlett
             ExternalControllerSwitch.ShutDown();
             _screenLights.Dispose(); // the chosen lights back, before the controller's last write
             _controllerMapping.Dispose();
+            Services.Devices.Handheld.Current.ControllerConfig?.BackButtons?.Close();
             _gyroAim.Dispose();
             // After the controller mapping: its exit write already puts the paddles back from desktop controls' stand-in keys.
             DesktopControlsService.ActionRequested -= OnDesktopAction;

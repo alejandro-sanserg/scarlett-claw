@@ -1,7 +1,4 @@
-using Microsoft.Win32;
 using System;
-using System.Diagnostics;
-using System.ServiceProcess;
 using System.Threading.Tasks;
 
 namespace Scarlett.Services.Power
@@ -21,104 +18,15 @@ namespace Scarlett.Services.Power
     /// </summary>
     internal static class LegionSpace
     {
-        private static string[] Services => LegionScripts.Services;
-        private static string[] Processes => LegionScripts.Processes;
-
         internal const string HelperTask = LegionScripts.HelperTask;
 
-        /// <summary>
-        /// With Scarlett in control, why Legion Space is no longer switched off (or Scarlett's helper is gone), or null
-        /// when everything is as Scarlett left it.
-        /// </summary>
-        internal static string? TakenBackReason(bool helperNeeded)
-        {
-            try
-            {
-                foreach (var name in Services)
-                {
-                    using var sc = new ServiceController(name);
-                    ServiceControllerStatus status;
-                    ServiceStartMode start;
-                    try { status = sc.Status; start = sc.StartType; }
-                    catch (InvalidOperationException) { continue; } // not installed
-                    if (status is not (ServiceControllerStatus.Stopped or ServiceControllerStatus.StopPending)) return $"{name} is running";
-                    if (start != ServiceStartMode.Disabled) return $"{name} is set to start ({start})";
-                }
-                foreach (var name in Processes)
-                {
-                    var running = Process.GetProcessesByName(name);
-                    foreach (var process in running) process.Dispose();
-                    if (running.Length > 0) return $"{name} is running";
-                }
-                if (helperNeeded && !HelperInstalled) return "Scarlett's helper is not installed";
-            }
-            catch (Exception ex)
-            {
-                DebugLogger.Log($"[Power] Legion Space check failed: {ex.Message}");
-            }
-            return null;
-        }
+        private static readonly MakerParts Parts = new("Legion Space", LegionScripts.Services, LegionScripts.Processes, HelperTask);
 
-        /// <summary>True when Legion Space's service is on this PC.</summary>
-        internal static bool Installed
-        {
-            get
-            {
-                foreach (var name in Services)
-                {
-                    try
-                    {
-                        using var sc = new ServiceController(name);
-                        _ = sc.Status;
-                        return true;
-                    }
-                    catch { } // not installed
-                }
-                return false;
-            }
-        }
-
-        /// <summary>True when Legion Space's service or one of its programs is running.</summary>
-        internal static bool Running
-        {
-            get
-            {
-                try
-                {
-                    foreach (var name in Services)
-                    {
-                        try
-                        {
-                            using var sc = new ServiceController(name);
-                            if (sc.Status == ServiceControllerStatus.Running) return true;
-                        }
-                        catch (InvalidOperationException) { } // not installed
-                    }
-                    foreach (var name in Processes)
-                    {
-                        var running = Process.GetProcessesByName(name);
-                        foreach (var process in running) process.Dispose();
-                        if (running.Length > 0) return true;
-                    }
-                }
-                catch (Exception ex) { DebugLogger.Log($"[Power] Legion Space check failed: {ex.Message}"); }
-                return false;
-            }
-        }
-
-        /// <summary>True when the helper task is registered (or that can't be told).</summary>
-        internal static bool HelperInstalled
-        {
-            get
-            {
-                try
-                {
-                    using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\TaskCache\Tree\" + HelperTask);
-                    return key != null;
-                }
-                catch { return true; }
-            }
-        }
+        /// <inheritdoc cref="MakerParts.TakenBackReason"/>
+        internal static string? TakenBackReason(bool helperNeeded) => Parts.TakenBackReason(helperNeeded);
+        internal static bool Installed => Parts.Installed;
+        internal static bool Running => Parts.Running;
+        internal static bool HelperInstalled => Parts.HelperInstalled;
 
         /// <param name="onStep">Gets each progress marker the handoff writes (see <see cref="ArmouryCrateServices.RunElevatedAsync"/>).
         /// The markers go around <see cref="LegionScripts.ChangeScript"/>: one before it for Legion Space, and one at the

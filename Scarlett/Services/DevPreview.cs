@@ -14,7 +14,7 @@ namespace Scarlett.Services
     internal static class DevPreview
     {
         /// <summary>A dev preview (a previewed device or the demo home) is running on a desktop PC: skip the Xbox mode checks.</summary>
-        internal static bool Active => LegionModel.PreviewProduct != null || AllyModel.PreviewBoard != null || FrozenHome;
+        internal static bool Active => LegionModel.PreviewProduct != null || AllyModel.PreviewBoard != null || ClawModel.PreviewBoard != null || FrozenHome;
 
         /// <summary>
         /// Development only, for demo recordings: a file named dev-demo-home in LocalState keeps Home exactly as the
@@ -193,6 +193,7 @@ namespace Scarlett.Services
                 string device = File.ReadAllText(file).Trim();
                 if (device.Length == 0) return;
                 if (device.StartsWith("RC7", StringComparison.OrdinalIgnoreCase)) AllyModel.PreviewBoard = device.ToUpperInvariant();
+                else if (device.StartsWith("MS-", StringComparison.OrdinalIgnoreCase)) ClawModel.PreviewBoard = device.ToUpperInvariant();
                 else LegionModel.PreviewProduct = device;
                 DebugLogger.Log($"[Dev] previewing device '{device}': hardware calls are logged, not made");
             }

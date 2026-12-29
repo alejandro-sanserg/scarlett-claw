@@ -40,6 +40,16 @@ namespace Scarlett.Pages
             }
         }
 
+        /// <summary>An MSI Claw: the same control and Enhanced sleep pages, in words of its own. It has one set of power levels and no gamepad switch.</summary>
+        private static bool IsClaw
+        {
+            get
+            {
+                try { return Handheld.Current.Family == HandheldFamily.Claw; }
+                catch { return false; }
+            }
+        }
+
         /// <summary>Where Scarlett was in control when the screen opened (never in the dev preview, to show the whole way).</summary>
         private bool _controlWasOn;
         /// <summary>Scarlett was in control through an older Scarlett's helper when the screen opened.</summary>
@@ -96,7 +106,7 @@ namespace Scarlett.Pages
         // ── Scarlett control ────────────────────────────────────────────
 
         /// <summary>A Legion Go used as a handheld, where Scarlett can control performance.</summary>
-        internal bool LegionControlCanRun(bool livingRoom) => !livingRoom && IsLegion && PowerService.HardwareSupported;
+        internal bool LegionControlCanRun(bool livingRoom) => !livingRoom && (IsLegion || IsClaw) && PowerService.HardwareSupported;
 
         /// <summary>Legion Space has the device, or Scarlett has it through an older Scarlett's helper. Always in the dev preview.</summary>
         internal bool WantsLegionControl => _preview || !_controlWasOn || _helperBehind;
@@ -113,18 +123,21 @@ namespace Scarlett.Pages
             StackPanel page;
             if (renew)
             {
-                page = Heading(L10n.Get("LegionHelperTitle"), L10n.Get("LegionHelperBody"));
-                page.Children.Add(OnboardingPage.Benefit(L10n.Get("LegionHelperFast"), L10n.Get("LegionHelperFastDescription")));
-                page.Children.Add(OnboardingPage.Benefit(L10n.Get("PowerButtonLight"), L10n.Get("LegionHelperLightDescription")));
+                page = Heading(L10n.Get(IsClaw ? "ClawHelperTitle" : "LegionHelperTitle"), L10n.Get(IsClaw ? "ClawHelperBody" : "LegionHelperBody"));
+                if (!IsClaw)
+                {
+                    page.Children.Add(OnboardingPage.Benefit(L10n.Get("LegionHelperFast"), L10n.Get("LegionHelperFastDescription")));
+                    page.Children.Add(OnboardingPage.Benefit(L10n.Get("PowerButtonLight"), L10n.Get("LegionHelperLightDescription")));
+                }
             }
             else
             {
-                page = Heading(L10n.Get("LegionControlTitle"), L10n.Get(LegionModel.CurrentIsExperimental ? "LegionControlBody" : "LegionControlSupportedBody"));
-                page.Children.Add(OnboardingPage.Benefit(L10n.Get("PowerLevels"), L10n.Get("LegionControlLevelsDescription")));
+                page = Heading(L10n.Get(IsClaw ? "ClawControlTitle" : "LegionControlTitle"), L10n.Get(IsClaw ? "ClawControlBody" : LegionModel.CurrentIsExperimental ? "LegionControlBody" : "LegionControlSupportedBody"));
+                page.Children.Add(OnboardingPage.Benefit(L10n.Get("PowerLevels"), L10n.Get(IsClaw ? "ClawControlLevelsDescription" : "LegionControlLevelsDescription")));
                 page.Children.Add(OnboardingPage.Benefit(L10n.Get("LegionControlFan"), L10n.Get("LegionControlFanDescription")));
             }
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("LegionControlApproval"),
-                L10n.Get(renew ? "LegionHelperApprovalDescription" : "LegionControlApprovalDescription")));
+                L10n.Get(renew ? "LegionHelperApprovalDescription" : IsClaw ? "ClawControlApprovalDescription" : "LegionControlApprovalDescription")));
             page.Children.Add(OnboardingPage.Text(L10n.Get("SwitchStepApproveHelp"), TypeRamp.Body, OnboardingPage.Muted));
 
             // Back here after the handoff went through: nothing left to do but go on.
@@ -220,7 +233,7 @@ namespace Scarlett.Pages
         // ── Power levels ────────────────────────────────────────────────
 
         /// <summary>As the control page, on a device with power levels of its own.</summary>
-        internal bool LegionPowerLevelsCanRun(bool livingRoom) => LegionControlCanRun(livingRoom) && Handheld.Current.PowerLevels != null;
+        internal bool LegionPowerLevelsCanRun(bool livingRoom) => LegionControlCanRun(livingRoom) && Handheld.Current.PowerLevels is { Presets.Length: > 1 };
 
         /// <summary>
         /// Scarlett is in control, or will be: counted from the start while the control page's suggested answer is to
@@ -322,7 +335,7 @@ namespace Scarlett.Pages
         // ── Enhanced sleep, walked through ──────────────────────────────
 
         /// <summary>A Legion Go where Enhanced sleep can work (a handheld).</summary>
-        internal bool LegionSleepCanRun(bool livingRoom) => IsLegion && SleepCanRun(livingRoom);
+        internal bool LegionSleepCanRun(bool livingRoom) => (IsLegion || IsClaw) && SleepCanRun(livingRoom);
 
         /// <summary>Enhanced sleep isn't on and following the power button yet. Always in the dev preview.</summary>
         internal bool WantsLegionSleep => _preview || !_legionSleepReady;
@@ -339,7 +352,7 @@ namespace Scarlett.Pages
         private UIElement RenderLegionSleep()
         {
             _sleepGuide ??= new EnhancedSleepGuideViewModel(_ => false);
-            var page = Heading(L10n.Get("SetUpEnhancedSleep"), L10n.Get("LegionSleepBody"));
+            var page = Heading(L10n.Get("SetUpEnhancedSleep"), L10n.Get(IsClaw ? "ClawSleepBody" : "LegionSleepBody"));
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("UpdateSleepSuspend"), L10n.Get("UpdateSleepSuspendDescription")));
             _sleepLines = new StackPanel { Spacing = 12, Margin = new Thickness(0, 10, 0, 0) };
             _sleepHelp = new TextBlock
@@ -524,7 +537,7 @@ namespace Scarlett.Pages
             var focus = view.Focus;
             _sleepHelp.Text = !_legionSleepStarted ? L10n.Get("LegionSleepBefore")
                 : focus.Step == EnhancedSleepGuideStep.PressButton && !view.ButtonFailed && focus.Status == EnhancedSleepStepStatus.Current
-                    ? L10n.Get("LegionSleepPressNow")
+                    ? L10n.Get(IsClaw ? "ClawSleepPressNow" : "LegionSleepPressNow")
                     : EnhancedSleepGuideCard.Help(focus, view);
             _sleepHelp.Foreground = _legionSleepStarted && focus.Status == EnhancedSleepStepStatus.Failed
                 ? new SolidColorBrush(Palette.DangerText) : OnboardingPage.Muted;

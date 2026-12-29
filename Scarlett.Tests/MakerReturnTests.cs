@@ -130,12 +130,25 @@ namespace Scarlett.Tests
             Assert.DoesNotContain("ASUS", script);
         }
 
+        /// <summary>MSI Center M starts by scheduled tasks, which the handoff disables with its service.</summary>
+        [Fact]
+        public void MsiCenterComesBackWithItsTasks()
+        {
+            string script = MakerReturnScripts.ReturnScript(ClawScripts.Services, "Scarlett", Widget, makersWidget: null, ClawScripts.Tasks);
+            Assert.Contains("@('MSI Foundation Service')", script);
+            Assert.Contains("-ArgumentList 'start', \"`\"$($service.Name)`\"\"", script); // the name has spaces
+            Assert.Contains("@('MSI_Center_M_Server','MSI_Center_M_Updater') -contains $_.TaskName", script);
+            Assert.True(script.IndexOf("Enable-ScheduledTask", StringComparison.Ordinal) < script.IndexOf("Unregister-ScheduledTask", StringComparison.Ordinal));
+            Assert.DoesNotContain("Enable-ScheduledTask", Return()); // Armoury Crate has none
+        }
+
         [FactOnWindows]
         public void PowerShellAcceptsTheScripts()
         {
             foreach (string script in new[] { Add(), Return(), MakerReturnScripts.RemoveScript,
                 ArmouryCrateScripts.ChangeScript(false, "", Add()), ArmouryCrateScripts.ChangeScript(true, "", MakerReturnScripts.RemoveScript),
-                LegionScripts.ChangeScript(false, @"HANDHELD\player", @"C:\Program Files\Scarlett\legion-power.ps1", "", "", Add()) })
+                LegionScripts.ChangeScript(false, @"HANDHELD\player", @"C:\Program Files\Scarlett\legion-power.ps1", "", "", Add()),
+                MakerReturnScripts.ReturnScript(ClawScripts.Services, "Scarlett", Widget, null, ClawScripts.Tasks) })
                 Assert.Equal("", LegionScriptsTests.ParseErrors(script));
         }
     }

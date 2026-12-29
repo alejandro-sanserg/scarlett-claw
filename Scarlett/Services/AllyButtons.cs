@@ -111,6 +111,7 @@ namespace Scarlett.Services
             try
             {
                 if (Power.LegionModel.Current != null) { RunLegion(); return; }
+                if (Power.ClawModel.Current != null) { RunClaw(); return; }
                 var device = FindDevice(out var usagePage, out var usage);
                 if (device == IntPtr.Zero)
                 {

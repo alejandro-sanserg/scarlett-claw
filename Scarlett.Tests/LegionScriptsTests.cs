@@ -312,7 +312,7 @@ namespace Scarlett.Tests
             Assert.DoesNotContain("WaitForStatus", script);
             Assert.DoesNotContain("-Wait", script);
             Assert.Contains("Join-Path $env:SystemRoot 'System32\\sc.exe'", script);
-            Assert.Contains("Start-Process -FilePath $sc -ArgumentList $verb, $name -WindowStyle Hidden", script);
+            Assert.Contains("Start-Process -FilePath $sc -ArgumentList $verb, \"`\"$name`\"\" -WindowStyle Hidden", script);
             Assert.Contains("[DateTime]::UtcNow -lt $deadline", script);
             Assert.Contains("@('DAService')", script);
             Assert.Contains("'LegionSpace','LSDaemon','LegionGoQuickSettings','LegionSettingMenu'", script);

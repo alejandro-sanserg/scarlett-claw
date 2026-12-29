@@ -2039,5 +2039,33 @@ namespace Scarlett.Tests
             var changed = DeviceButtons.WithGlobal(s, DeviceButtons.Y1, DeviceSlot.Secondary, DeviceFunction.Keyboard(ShiftA));
             Assert.Equal<string>(new[] { DeviceButtons.Y1 }, holds.Stale((button, context, layer) => DeviceButtons.ForPress(changed, Go, button, context, layer)));
         }
+
+        // ------------------------------------------------------------------ MSI Claw
+
+        /// <summary>Its firmware tells of a press only, and holding the left one is Windows' own way to all windows.</summary>
+        [Fact]
+        public void AClawsLowerButtonsHaveNoHold()
+        {
+            const DeviceButtonFamily claw = DeviceButtonFamily.Claw;
+            foreach (string button in new[] { CC, Lib })
+            {
+                Assert.True(DeviceButtons.SlotExists(claw, button, DeviceSlot.Press));
+                Assert.False(DeviceButtons.SlotExists(claw, button, DeviceSlot.Hold));
+                Assert.True(DeviceButtons.SlotExists(claw, button, DeviceSlot.Secondary));
+            }
+            Assert.Equal("DeviceButtonClawRight", DeviceButtons.NameKey(claw, CC));
+            Assert.True(DeviceButtons.IsLeft(claw, Lib));
+        }
+
+        [Fact]
+        public void AClawsButtonsAreMsisUntilScarlettHasTheDevice()
+        {
+            Assert.False(DeviceButtons.Applies(CommandCenterCode, DeviceButtonFamily.Claw, false, false));
+            Assert.True(DeviceButtons.Applies(CommandCenterCode, DeviceButtonFamily.Claw, true, false));
+        }
+
+        [Fact]
+        public void AClawsBackButtonsCanBeControllerButtons() =>
+            Assert.Equal(new[] { DeviceButtons.ClawM1, DeviceButtons.ClawM2 }, DeviceButtons.ExtrasOn(DeviceButtonFamily.Claw).Where(e => e.RemapCode != null).Select(e => e.Id));
     }
 }

@@ -8,7 +8,6 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Windows.Devices.Sensors;
-using Windows.Foundation;
 using Windows.Gaming.Input;
 
 namespace Scarlett.Services
@@ -50,29 +49,64 @@ namespace Scarlett.Services
         /// <summary>Seconds between diagnostics lines while aiming.</summary>
         private const double StatsEvery = 10;
 
-        private static Gyrometer? _sensor;
-        private static long _lookedAt = long.MinValue;
+        private static IGyroSensor? _sensor;
+        /// <summary>The look for an MSI Claw's gyroscope, which Windows' Gyrometer doesn't find, on a thread of its own.</summary>
+        private static System.Threading.Tasks.Task<ClawGyro?>? _clawLook;
+        private static long _lookedAt = long.MinValue, _lostAt = long.MinValue / 2;
         private static int _looks;
-        private static int _thresholdLogged, _timerFailures;
+        private static int _howLogged, _timerFailures;
 
         /// <summary>
         /// This device has a gyroscope Windows exposes. Looked for on first use (only when someone opens the Controller
         /// panel or turns gyro aiming on); found, it is kept. Not found, it is looked for again after a minute at most:
-        /// the documentation says the lookup answers null at once while the system is in Connected Standby. UI thread.
+        /// the documentation says the lookup answers null at once while the system is in Connected Standby. One that was
+        /// lost comes back within seconds of a wake, so it is looked for more often at first. UI thread.
         /// </summary>
         internal static bool SensorPresent
         {
             get
             {
                 long now = Environment.TickCount64;
-                if (_sensor != null || (_looks > 0 && now - _lookedAt < 60_000)) return _sensor != null;
+                if (_sensor != null || (_looks > 0 && now - _lookedAt < (now - _lostAt < 60_000 ? 5_000 : 60_000))) return _sensor != null;
                 _lookedAt = now;
                 _looks++;
-                try { _sensor = Gyrometer.GetDefault(); }
+                try
+                {
+                    if (Gyrometer.GetDefault() is { } sensor)
+                    {
+                        _sensor = new WindowsGyro(sensor);
+                        DebugLogger.Log($"[Gyro] gyroscope found (fastest report every {sensor.MinimumReportInterval} ms)");
+                        return true;
+                    }
+                }
                 catch (Exception ex) { if (_looks == 1) DebugLogger.Log($"[Gyro] the gyroscope can't be opened: {ex.Message}"); }
-                if (_sensor != null) DebugLogger.Log($"[Gyro] gyroscope found (fastest report every {_sensor.MinimumReportInterval} ms)");
-                else if (_looks == 1) DebugLogger.Log("[Gyro] no gyroscope found");
+                if (ClawModel.Current != null) _sensor = FindClaw();
+                if (_sensor == null && _looks == 1) DebugLogger.Log("[Gyro] no gyroscope found");
                 return _sensor != null;
+            }
+        }
+
+        /// <summary>Waits a moment at most: a look that takes longer is used by the next question, a second later at the earliest.</summary>
+        private static ClawGyro? FindClaw()
+        {
+            _clawLook ??= System.Threading.Tasks.Task.Run(ClawGyro.Find);
+            try
+            {
+                if (!_clawLook.Wait(300))
+                {
+                    _lookedAt = Environment.TickCount64 - 59_000;
+                    return null;
+                }
+                var found = _clawLook.Result;
+                _clawLook = null;
+                if (found != null) DebugLogger.Log("[Gyro] the Claw's gyroscope found");
+                return found;
+            }
+            catch (AggregateException ex)
+            {
+                _clawLook = null;
+                if (_looks == 1) DebugLogger.Log($"[Gyro] the Claw's gyroscope can't be opened: {ex.InnerException?.Message}");
+                return null;
             }
         }
 
@@ -125,7 +159,6 @@ namespace Scarlett.Services
         private readonly DispatcherQueue _dispatcher;
         private readonly DispatcherQueueTimer _maintenance;
         private readonly Func<bool> _menuOpen;
-        private readonly TypedEventHandler<Gyrometer, GyrometerReadingChangedEventArgs> _onReading;
         private bool _listening, _subscribed, _disposed;
         private string _state = Off("gyro aiming is off");
         private int _resolvedPid = -1;
@@ -166,7 +199,6 @@ namespace Scarlett.Services
             _dispatcher = dispatcher;
             _menuOpen = menuOpen;
             _instance = this;
-            _onReading = OnReading;
             _maintenance = dispatcher.CreateTimer();
             _maintenance.Interval = TimeSpan.FromSeconds(2);
             _maintenance.Tick += (_, _) => Maintain();
@@ -322,12 +354,13 @@ namespace Scarlett.Services
             Refresh();
             if (!_listening || _sensor == null) return;
             long now = Environment.TickCount64;
-            if (now - Interlocked.Read(ref _lastReading) < QuietMs || now - _resubscribedAt < ResubscribeEveryMs) return;
+            if (!_sensor.Lost && (now - Interlocked.Read(ref _lastReading) < QuietMs || now - _resubscribedAt < ResubscribeEveryMs)) return;
             // A sensor that went quiet (after sleep it can); listening again is cheap. The output thread keeps running and
             // moves nothing meanwhile, since its sample is stale.
             _resubscribedAt = now;
             Subscribe(false);
-            Subscribe(true);
+            if (_sensor.Lost) (_sensor, _looks, _lostAt) = (null, 0, now);
+            if (SensorPresent) Subscribe(true);
             if (!_subscribed)
             {
                 StopOutput();
@@ -354,7 +387,7 @@ namespace Scarlett.Services
             }
         }
 
-        /// <summary>Subscribe to the sensor or let it go. Setting the interval back to 0 when done is what the documentation asks, for power.</summary>
+        /// <summary>Subscribe to the sensor or let it go.</summary>
         private void Subscribe(bool on)
         {
             if (on == _subscribed) return;
@@ -364,11 +397,6 @@ namespace Scarlett.Services
             {
                 if (on)
                 {
-                    // The fastest the sensor goes (never below its minimum: the documentation says that throws or
-                    // behaves undefined). The output no longer depends on the rate, but fresher samples are closer to
-                    // the hand.
-                    sensor.ReportInterval = Math.Max(sensor.MinimumReportInterval, 1u);
-                    ClearThreshold(sensor);
                     lock (_sampleLock)
                     {
                         _sample = null;
@@ -376,12 +404,14 @@ namespace Scarlett.Services
                         _lastStamp = null;
                     }
                     Interlocked.Exchange(ref _lastReading, Environment.TickCount64);
-                    sensor.ReadingChanged += _onReading;
+                    sensor.Reading += OnReading;
+                    string how = sensor.Start();
+                    if (Interlocked.Exchange(ref _howLogged, 1) == 0) DebugLogger.Log($"[Gyro] {how}");
                 }
                 else
                 {
-                    sensor.ReadingChanged -= _onReading;
-                    sensor.ReportInterval = 0;
+                    sensor.Reading -= OnReading;
+                    sensor.Stop();
                     lock (_sampleLock) _sample = null;
                 }
                 _subscribed = on;
@@ -389,42 +419,20 @@ namespace Scarlett.Services
             catch (Exception ex)
             {
                 if (++_listenFailures <= 3) DebugLogger.Log($"[Gyro] the gyroscope {(on ? "can't be read" : "didn't let go")}: {ex.Message}");
-                try { sensor.ReadingChanged -= _onReading; } catch { }
+                sensor.Reading -= OnReading;
                 lock (_sampleLock) _sample = null;
                 _subscribed = false;
             }
         }
 
-        /// <summary>
-        /// Ask for every reading, not only changes past the sensor's change sensitivity: a steady turn must keep
-        /// reporting, or the output would see it as a stalled sensor and stop. Best effort; logged once per run.
-        /// </summary>
-        private static void ClearThreshold(Gyrometer sensor)
-        {
-            string result;
-            try
-            {
-                var threshold = sensor.ReportThreshold;
-                threshold.XAxisInDegreesPerSecond = 0;
-                threshold.YAxisInDegreesPerSecond = 0;
-                threshold.ZAxisInDegreesPerSecond = 0;
-                result = "change threshold cleared";
-            }
-            catch (Exception ex) { result = $"change threshold can't be cleared: {ex.Message}"; }
-            if (Interlocked.Exchange(ref _thresholdLogged, 1) == 0)
-                DebugLogger.Log($"[Gyro] reading every {sensor.ReportInterval} ms, {result}");
-        }
-
         /// <summary>One reading, on the sensor's thread: it only becomes the latest sample; the output thread does the rest.</summary>
-        private void OnReading(Gyrometer sender, GyrometerReadingChangedEventArgs args)
+        private void OnReading(double x, double y, double z, DateTimeOffset stamp)
         {
             try
             {
                 double now = Now();
                 Interlocked.Exchange(ref _lastReading, Environment.TickCount64);
-                var reading = args.Reading;
-                var sample = new GyroSample(reading.AngularVelocityX, reading.AngularVelocityY, reading.AngularVelocityZ, now);
-                var stamp = reading.Timestamp;
+                var sample = new GyroSample(x, y, z, now);
                 lock (_sampleLock)
                 {
                     if (!double.IsNaN(_lastArrival)) _longestGap = Math.Max(_longestGap, now - _lastArrival);

@@ -1381,7 +1381,7 @@
     <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
   </data>
   <data name="PowerUnavailableNotAnAlly" xml:space="preserve">
-    <value>不可用：Scarlett 尚不支持此设备的功耗控制（适用于 ROG Ally 和 Legion Go 机型）。</value>
+    <value>不可用：Scarlett 尚不支持此设备的功耗控制（适用于 ROG Ally、Legion Go 和 MSI Claw 8 EX AI+ 机型）。</value>
     <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
   </data>
   <data name="Profile" xml:space="preserve">
@@ -11106,7 +11106,7 @@ X / Y · X / Y
     <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>
   </data>
   <data name="FrameLimitNeedsPerformanceControl" xml:space="preserve">
-    <value>不可用：Scarlett 通过其性能控制来管理帧率限制，仅在 ROG Ally 和 Legion Go 机型上提供。游戏自带的帧率设置仍然有效。</value>
+    <value>不可用：Scarlett 通过其性能控制来管理帧率限制，仅在 ROG Ally、Legion Go 和 MSI Claw 8 EX AI+ 机型上提供。游戏自带的帧率设置仍然有效。</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available where Scarlett has no power control (living-room PC, unknown handheld)</comment>
   </data>
   <data name="FrameTimeGraph" xml:space="preserve">
@@ -13376,5 +13376,113 @@ X / Y · X / Y
   <data name="VrrNotBack" xml:space="preserve">
     <value>显卡驱动未能将 VRR 恢复到游戏前的状态。</value>
     <comment>error after a game whose preset had changed VRR; the graphics driver refused to set it back</comment>
+  </data>
+  <data name="ClawDetail" xml:space="preserve">
+    <value>Intel Arc G3 Extreme</value>
+    <comment>DeviceProfile.cs — setup's device list, the line under MSI Claw 8 EX AI+</comment>
+  </data>
+  <data name="ClawMenuButton" xml:space="preserve">
+    <value>右下</value>
+    <comment>DeviceProfile.cs — setup's device list, the line under MSI Claw 8 EX AI+</comment>
+  </data>
+  <data name="OneBoost" xml:space="preserve">
+    <value>提升</value>
+    <comment>DeviceProfile.cs — setup's device list, the line under MSI Claw 8 EX AI+</comment>
+  </data>
+  <data name="ClawFanCurveDescription" xml:space="preserve">
+    <value>风扇在每个温度下的转速。Scarlett 运行时会遵循它；之后由固件重新决定。</value>
+    <comment>DeviceProfile.cs — setup's device list, the line under MSI Claw 8 EX AI+</comment>
+  </data>
+  <data name="ClawFanModeWithCurveDescription" xml:space="preserve">
+    <value>“自动”由 MSI 固件控制风扇。“静音”“增强”和“自定义”是 Scarlett 按芯片温度执行的风扇曲线。</value>
+    <comment>DeviceProfile.cs — setup's device list, the line under MSI Claw 8 EX AI+</comment>
+  </data>
+  <data name="ClawHelperNeeded" xml:space="preserve">
+    <value>需要 Scarlett 的助手：请在“性能控制”中重新选择 Scarlett</value>
+    <comment>ClawLink.cs — why a setting is off: the helper isn't installed</comment>
+  </data>
+  <data name="ClawFanModeDescription" xml:space="preserve">
+    <value>“自动”由 MSI 固件控制风扇。“静音”和“增强”是 Scarlett 按芯片温度执行的风扇曲线。</value>
+    <comment>ClawThermal.cs — Settings, Performance, Fan mode on an MSI Claw</comment>
+  </data>
+  <data name="PowerLevelsClaw" xml:space="preserve">
+    <value>MSI Claw</value>
+    <comment>ClawPowerLevels.cs — the only set of power levels on an MSI Claw</comment>
+  </data>
+  <data name="ClawPowerLevelsDescription" xml:space="preserve">
+    <value>“静音”“性能”和“增强”使用的功率。MSI 未公布其自有模式的瓦数，因此这些是 Scarlett 的设定。更改下面的级别即可设置其瓦数。</value>
+    <comment>ClawPowerLevels.cs — Settings, Performance, Power levels on an MSI Claw</comment>
+  </data>
+  <data name="OneBoostDescription" xml:space="preserve">
+    <value>芯片在稳定到档位瓦数之前，一段时间内（约一分半钟）最多可用的功率。</value>
+    <comment>PerformanceSettingsRows.Boost.cs — the one boost an MSI Claw has</comment>
+  </data>
+  <data name="DeviceButtonClawLeft" xml:space="preserve">
+    <value>左下按钮</value>
+    <comment>DeviceButtons.cs — the MSI Claw's button at the lower left</comment>
+  </data>
+  <data name="DeviceButtonClawRight" xml:space="preserve">
+    <value>右下按钮</value>
+    <comment>DeviceButtons.cs — the MSI Claw's button at the lower right</comment>
+  </data>
+  <data name="PressLowerRightToResumeSuspendAdjust" xml:space="preserve">
+    <value>在游戏中按右下按钮可继续、挂起或调整设置。在 Scarlett 中，它会打开同一个电源和设置菜单。</value>
+    <comment>OnboardingPage.xaml.cs — setup, device control on an MSI Claw</comment>
+  </data>
+  <data name="BackButtonsClawNote" xml:space="preserve">
+    <value>M1 和 M2 也可以充当手柄按键。此设置保存在手柄内部，并在 Scarlett 控制设备期间生效。</value>
+    <comment>ClawController.cs — controller settings, note on the MSI Claw's back buttons</comment>
+  </data>
+  <data name="ClawDescription" xml:space="preserve">
+    <value>Scarlett 可以管理这台 Claw 的功耗、风扇和充电限制，并使用两个下方按钮和背键。这是新功能，因此除非您选择 Scarlett 控制，否则仍由 MSI Center M 负责。无论如何它都会保持安装，因为下方按钮需要它。</value>
+    <comment>OnboardingPage.xaml.cs — setup, an MSI Claw was recognized</comment>
+  </data>
+  <data name="ClawControlTitle" xml:space="preserve">
+    <value>让 Scarlett 控制您的 Claw</value>
+    <comment>FeatureSteps.Legion.cs — update screen, device control on an MSI Claw</comment>
+  </data>
+  <data name="ClawControlBody" xml:space="preserve">
+    <value>目前仍由 MSI Center M 控制您的 Claw。由 Scarlett 控制时，可在 Scarlett 的游戏内菜单、Command Center 和设置中调整功耗、风扇和充电限制。</value>
+    <comment>FeatureSteps.Legion.cs — under the title</comment>
+  </data>
+  <data name="ClawControlLevelsDescription" xml:space="preserve">
+    <value>静音、性能和增强，可按游戏设置，通过游戏内菜单或 LT / RT 切换。</value>
+    <comment>FeatureSteps.Legion.cs — the power levels line</comment>
+  </data>
+  <data name="ClawControlApprovalDescription" xml:space="preserve">
+    <value>Scarlett 会安装一个小助手并关闭 MSI Center M；它仍保持安装，因为下方按钮需要它。同一次授权也让增强睡眠能响应电源键。您可以在设置中交还控制权。</value>
+    <comment>FeatureSteps.Legion.cs — the one approval</comment>
+  </data>
+  <data name="ClawHelperTitle" xml:space="preserve">
+    <value>更新 Scarlett 的 Claw 助手</value>
+    <comment>FeatureSteps.Legion.cs — an older Scarlett's helper is in place</comment>
+  </data>
+  <data name="ClawHelperBody" xml:space="preserve">
+    <value>Scarlett 通过旧版本安装的助手控制您的 Claw。此版本带来了更新的助手。</value>
+    <comment>FeatureSteps.Legion.cs — under the title</comment>
+  </data>
+  <data name="ClawSleepBody" xml:space="preserve">
+    <value>启用增强睡眠后，电源键会在快速恢复中暂停游戏，并以 Scarlett 的方式睡眠。设置只需一分钟。</value>
+    <comment>FeatureSteps.Legion.cs — Enhanced sleep on an MSI Claw</comment>
+  </data>
+  <data name="ClawSleepPressNow" xml:space="preserve">
+    <value>按下电源键并等待 10 秒。仅此一次，您的 Claw 会按 Windows 的常规方式进入睡眠。然后再按一次唤醒，Scarlett 会在这里完成设置。</value>
+    <comment>FeatureSteps.Legion.cs — waiting for the first press</comment>
+  </data>
+  <data name="LimitNotAppliedPlain0" xml:space="preserve">
+    <value>固件未接受 {0} W 的限制。Scarlett 会继续尝试。重启设备可能会解决此问题。</value>
+    <comment>LimitNoticeRules.cs — Power card, the firmware refused a limit and says nothing about the one it holds; {0} watts</comment>
+  </data>
+  <data name="LimitNotAppliedPlainToast0" xml:space="preserve">
+    <value>{0} W 功耗限制未生效。</value>
+    <comment>LimitNoticeRules.cs — notification for the same; {0} watts</comment>
+  </data>
+  <data name="DeviceBackButtonsClawDescription" xml:space="preserve">
+    <value>背面的两个按钮。按住按钮期间，按键或组合键会一直保持按下；操作每按一次运行一次。</value>
+    <comment>ControllerPages.cs — controller settings, description of the MSI Claw's back buttons</comment>
+  </data>
+  <data name="SecondaryBackButtonClawNote" xml:space="preserve">
+    <value>实验性：按住背键时按下的按键仍会以自身传到游戏，同时也会执行其次要功能。</value>
+    <comment>ControllerMap.cs — controller settings, note on secondary functions held by an MSI Claw back button</comment>
   </data>
 </root>

@@ -871,7 +871,7 @@ namespace Scarlett.Controls
         {
             var selected = Current?.Buttons.ToHashSet() ?? new HashSet<GamepadInputId>();
             _art = ControllerMapArt.Create(selected, ControllerMapArt.MappedNow(), ControllerMapArt.PaddlesExist,
-                () => { if (IsLoaded) Refresh(); });
+                () => { if (IsLoaded) Refresh(); }, Current?.DeviceButton != null ? Current.Left : null);
             _picture.Child = _art.Element;
             _linesDirty = true;
         }

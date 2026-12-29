@@ -1335,7 +1335,7 @@
     <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
   </data>
   <data name="PowerUnavailableNotAnAlly" xml:space="preserve">
-    <value>Tidak tersedia: Scarlett belum memiliki kontrol daya untuk perangkat ini (berfungsi di model ROG Ally dan Legion Go).</value>
+    <value>Tidak tersedia: Scarlett belum memiliki kontrol daya untuk perangkat ini (berfungsi di model ROG Ally, Legion Go, dan MSI Claw 8 EX AI+).</value>
     <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
   </data>
   <data name="Profile" xml:space="preserve">
@@ -10808,7 +10808,7 @@
     <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>
   </data>
   <data name="FrameLimitNeedsPerformanceControl" xml:space="preserve">
-    <value>Tidak tersedia: Scarlett menyimpan batas frame rate bersama kontrol performanya, yang ada di model ROG Ally dan Legion Go. Pengaturan frame rate milik game tetap berfungsi.</value>
+    <value>Tidak tersedia: Scarlett menyimpan batas frame rate bersama kontrol performanya, yang ada di model ROG Ally, Legion Go, dan MSI Claw 8 EX AI+. Pengaturan frame rate milik game tetap berfungsi.</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available where Scarlett has no power control (living-room PC, unknown handheld)</comment>
   </data>
   <data name="FrameTimeGraph" xml:space="preserve">
@@ -13078,5 +13078,113 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
   <data name="VrrNotBack" xml:space="preserve">
     <value>Driver grafis tidak mengembalikan VRR seperti sebelum game.</value>
     <comment>error after a game whose preset had changed VRR; the graphics driver refused to set it back</comment>
+  </data>
+  <data name="ClawDetail" xml:space="preserve">
+    <value>Intel Arc G3 Extreme</value>
+    <comment>DeviceProfile.cs — setup's device list, the line under MSI Claw 8 EX AI+</comment>
+  </data>
+  <data name="ClawMenuButton" xml:space="preserve">
+    <value>Kanan Bawah</value>
+    <comment>DeviceProfile.cs — setup's device list, the line under MSI Claw 8 EX AI+</comment>
+  </data>
+  <data name="OneBoost" xml:space="preserve">
+    <value>Lonjakan</value>
+    <comment>DeviceProfile.cs — setup's device list, the line under MSI Claw 8 EX AI+</comment>
+  </data>
+  <data name="ClawFanCurveDescription" xml:space="preserve">
+    <value>Seberapa cepat kipas berputar di setiap suhu. Scarlett mengikutinya selama berjalan; setelah itu firmware kembali menentukan.</value>
+    <comment>DeviceProfile.cs — setup's device list, the line under MSI Claw 8 EX AI+</comment>
+  </data>
+  <data name="ClawFanModeWithCurveDescription" xml:space="preserve">
+    <value>Otomatis menyerahkan kipas ke firmware MSI. Senyap, Turbo, dan Kustom adalah kurva kipas yang diikuti Scarlett sesuai suhu chip.</value>
+    <comment>DeviceProfile.cs — setup's device list, the line under MSI Claw 8 EX AI+</comment>
+  </data>
+  <data name="ClawHelperNeeded" xml:space="preserve">
+    <value>Memerlukan pembantu Scarlett: pilih Scarlett lagi di bawah Kontrol performa</value>
+    <comment>ClawLink.cs — why a setting is off: the helper isn't installed</comment>
+  </data>
+  <data name="ClawFanModeDescription" xml:space="preserve">
+    <value>Otomatis menyerahkan kipas ke firmware MSI. Senyap dan Turbo adalah kurva kipas yang diikuti Scarlett sesuai suhu chip.</value>
+    <comment>ClawThermal.cs — Settings, Performance, Fan mode on an MSI Claw</comment>
+  </data>
+  <data name="PowerLevelsClaw" xml:space="preserve">
+    <value>MSI Claw</value>
+    <comment>ClawPowerLevels.cs — the only set of power levels on an MSI Claw</comment>
+  </data>
+  <data name="ClawPowerLevelsDescription" xml:space="preserve">
+    <value>Yang digunakan Senyap, Performa, dan Turbo. MSI tidak mengumumkan watt mode-modenya, jadi ini milik Scarlett. Ubah level di bawah untuk mengatur watt-nya.</value>
+    <comment>ClawPowerLevels.cs — Settings, Performance, Power levels on an MSI Claw</comment>
+  </data>
+  <data name="OneBoostDescription" xml:space="preserve">
+    <value>Batas tertinggi yang boleh dipakai chip untuk sementara, sekitar satu setengah menit, sebelum menetap di watt level.</value>
+    <comment>PerformanceSettingsRows.Boost.cs — the one boost an MSI Claw has</comment>
+  </data>
+  <data name="DeviceButtonClawLeft" xml:space="preserve">
+    <value>Tombol kiri bawah</value>
+    <comment>DeviceButtons.cs — the MSI Claw's button at the lower left</comment>
+  </data>
+  <data name="DeviceButtonClawRight" xml:space="preserve">
+    <value>Tombol kanan bawah</value>
+    <comment>DeviceButtons.cs — the MSI Claw's button at the lower right</comment>
+  </data>
+  <data name="PressLowerRightToResumeSuspendAdjust" xml:space="preserve">
+    <value>Tekan tombol kanan bawah di atas game untuk melanjutkan, menangguhkan, atau mengatur setelan. Di Scarlett, tombol ini membuka menu yang sama untuk daya dan setelan.</value>
+    <comment>OnboardingPage.xaml.cs — setup, device control on an MSI Claw</comment>
+  </data>
+  <data name="BackButtonsClawNote" xml:space="preserve">
+    <value>M1 dan M2 juga bisa bertindak sebagai tombol kontroler. Ini diatur di dalam kontroler itu sendiri dan berlaku selama Scarlett mengontrol perangkat.</value>
+    <comment>ClawController.cs — controller settings, note on the MSI Claw's back buttons</comment>
+  </data>
+  <data name="ClawDescription" xml:space="preserve">
+    <value>Scarlett bisa mengatur daya, kipas, dan batas pengisian di Claw ini, serta memakai kedua tombol bawah dan tombol belakang. Ini masih baru, jadi MSI Center M tetap memegang kendali kecuali Anda memilih kontrol Scarlett. Aplikasi itu tetap terpasang karena tombol bawah memerlukannya.</value>
+    <comment>OnboardingPage.xaml.cs — setup, an MSI Claw was recognized</comment>
+  </data>
+  <data name="ClawControlTitle" xml:space="preserve">
+    <value>Biarkan Scarlett mengontrol Claw Anda</value>
+    <comment>FeatureSteps.Legion.cs — update screen, device control on an MSI Claw</comment>
+  </data>
+  <data name="ClawControlBody" xml:space="preserve">
+    <value>MSI Center M masih memegang Claw Anda. Dengan Scarlett sebagai pengendali, daya, kipas, dan batas pengisian diatur dari menu dalam game, Command Center, dan Setelan Scarlett.</value>
+    <comment>FeatureSteps.Legion.cs — under the title</comment>
+  </data>
+  <data name="ClawControlLevelsDescription" xml:space="preserve">
+    <value>Senyap, Performa, dan Turbo, per game jika mau, dari menu dalam game atau LT / RT.</value>
+    <comment>FeatureSteps.Legion.cs — the power levels line</comment>
+  </data>
+  <data name="ClawControlApprovalDescription" xml:space="preserve">
+    <value>Scarlett memasang pembantu kecil dan mematikan MSI Center M; aplikasinya tetap terpasang karena tombol bawah memerlukannya. Persetujuan yang sama memungkinkan Tidur Lanjutan mengikuti tombol daya. Anda bisa mengembalikan kendali di Setelan.</value>
+    <comment>FeatureSteps.Legion.cs — the one approval</comment>
+  </data>
+  <data name="ClawHelperTitle" xml:space="preserve">
+    <value>Perbarui pembantu Scarlett untuk Claw</value>
+    <comment>FeatureSteps.Legion.cs — an older Scarlett's helper is in place</comment>
+  </data>
+  <data name="ClawHelperBody" xml:space="preserve">
+    <value>Scarlett mengontrol Claw Anda melalui pembantu yang dipasang versi lama. Versi ini membawa yang lebih baru.</value>
+    <comment>FeatureSteps.Legion.cs — under the title</comment>
+  </data>
+  <data name="ClawSleepBody" xml:space="preserve">
+    <value>Dengan Tidur Lanjutan, tombol daya menjeda game Anda di Quick Resume dan tidur dengan cara Scarlett. Penyiapannya sekitar satu menit.</value>
+    <comment>FeatureSteps.Legion.cs — Enhanced sleep on an MSI Claw</comment>
+  </data>
+  <data name="ClawSleepPressNow" xml:space="preserve">
+    <value>Tekan tombol daya dan tunggu 10 detik. Kali ini saja, Claw Anda tidur dengan cara normal Windows. Lalu tekan lagi untuk membangunkannya, dan Scarlett akan menyelesaikan penyiapan di sini.</value>
+    <comment>FeatureSteps.Legion.cs — waiting for the first press</comment>
+  </data>
+  <data name="LimitNotAppliedPlain0" xml:space="preserve">
+    <value>Firmware tidak menerima batas {0} W. Scarlett terus mencoba. Memulai ulang perangkat mungkin mengatasinya.</value>
+    <comment>LimitNoticeRules.cs — Power card, the firmware refused a limit and says nothing about the one it holds; {0} watts</comment>
+  </data>
+  <data name="LimitNotAppliedPlainToast0" xml:space="preserve">
+    <value>Batas daya {0} W tidak diterapkan.</value>
+    <comment>LimitNoticeRules.cs — notification for the same; {0} watts</comment>
+  </data>
+  <data name="DeviceBackButtonsClawDescription" xml:space="preserve">
+    <value>Dua tombol di bagian belakang. Tombol atau kombinasi tombol ditahan selama tombol perangkat ditahan; tindakan dijalankan satu kali setiap kali ditekan.</value>
+    <comment>ControllerPages.cs — controller settings, description of the MSI Claw's back buttons</comment>
+  </data>
+  <data name="SecondaryBackButtonClawNote" xml:space="preserve">
+    <value>Eksperimental: tombol yang ditekan saat tombol belakang ditahan tetap diterima game sebagai tombol itu sendiri, dan fungsi sekundernya juga berjalan.</value>
+    <comment>ControllerMap.cs — controller settings, note on secondary functions held by an MSI Claw back button</comment>
   </data>
 </root>

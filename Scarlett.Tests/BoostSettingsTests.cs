@@ -50,6 +50,19 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void WithOneBoostBothLimitsMoveTogether()
+        {
+            var most = new BoostLimits(35, 45, 45);
+            Assert.Equal(new BoostLimits(17, 26, 26), BoostSettings.StepOne(new(17, 25, 25), +1, most, above: 2));
+            Assert.Equal(new BoostLimits(17, 45, 45), BoostSettings.StepOne(new(17, 45, 45), +1, most, above: 2));
+            // The firmware wants 2 W above the level, so less is never shown.
+            Assert.Equal(new BoostLimits(17, 19, 19), BoostSettings.StepOne(new(17, 19, 19), -1, most, above: 2));
+            Assert.Equal(19, BoostSettings.One(new(17, 17, 17), above: 2));
+            // Saved while there were two: the firmware gets the higher one.
+            Assert.Equal(20, BoostSettings.One(new(10, 10, 20), above: 2));
+        }
+
+        [Fact]
         public void ADamagedEntryCountsForNothing()
         {
             foreach (var saved in new[] { Saved("perf|battery"), Saved("perf|battery", 20), Saved("perf|battery", 1, 2, 3), Saved("x", 20, 30), new() { ["perf|battery"] = null! } })

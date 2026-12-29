@@ -285,7 +285,7 @@ namespace Scarlett.Pages
 
         /// <summary>A dev preview of an Ally or a Legion Go (DevPreview), whose handheld has Enhanced sleep's power button.</summary>
         private static bool PreviewHasSleep =>
-            (AllyModel.PreviewBoard != null || LegionModel.PreviewProduct != null) && Handheld.Current.PowerButton?.CanRun == true;
+            (AllyModel.PreviewBoard != null || LegionModel.PreviewProduct != null || ClawModel.PreviewBoard != null) && Handheld.Current.PowerButton?.CanRun == true;
 
         /// <summary>Where the Sleep rows are, for the hints: "Settings → Sleep", in both Settings layouts.</summary>
         private static string SleepSettingsPlace() => SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get("Sleep"));

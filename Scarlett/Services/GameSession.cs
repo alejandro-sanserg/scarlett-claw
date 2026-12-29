@@ -125,8 +125,8 @@ namespace Scarlett.Services
         /// </summary>
         public static void TapKey(ushort vk)
         {
-            var down = new[] { new INPUT { type = 1, ki = new KEYBDINPUT { wVk = vk, wScan = (ushort)MapVirtualKey(vk, 0) } } };
-            var up = new[] { new INPUT { type = 1, ki = new KEYBDINPUT { wVk = vk, wScan = (ushort)MapVirtualKey(vk, 0), dwFlags = 2 /*KEYUP*/ } } };
+            var down = new[] { new INPUT { type = 1, ki = new KEYBDINPUT { wVk = vk, wScan = (ushort)MapVirtualKey(vk, 0), dwExtraInfo = OwnKey } } };
+            var up = new[] { new INPUT { type = 1, ki = new KEYBDINPUT { wVk = vk, wScan = (ushort)MapVirtualKey(vk, 0), dwFlags = 2 /*KEYUP*/, dwExtraInfo = OwnKey } } };
             SendInput(1, down, Marshal.SizeOf<INPUT>());
             System.Threading.Thread.Sleep(60);
             SendInput(1, up, Marshal.SizeOf<INPUT>());
@@ -185,15 +185,33 @@ namespace Scarlett.Services
         }
 
         /// <summary>
+        /// Stands on every key Scarlett sends (its extra information), for a listener that has to know them again: the MSI
+        /// Claw's key hook takes a button's own Win+G, but not one the player put on a button.
+        /// </summary>
+        internal const nint OwnKey = 0x5363;
+
+        private static INPUT KeyInput(ushort vk, bool down)
+        {
+            var scan = MapVirtualKey(vk, 4); // MAPVK_VK_TO_VSC_EX keeps the extended-key prefix
+            uint flags = (scan & 0xFF00) == 0xE000 ? 1u : 0u;
+            if (!down) flags |= 2;
+            return new INPUT { type = 1, ki = new KEYBDINPUT { wVk = vk, wScan = (ushort)(scan & 0xFF), dwFlags = flags, dwExtraInfo = OwnKey } };
+        }
+
+        /// <summary>Press and release several keys in one go, so that nothing typed comes between them. False when Windows refused them.</summary>
+        internal static bool SendKeys(params (ushort Vk, bool Down)[] keys)
+        {
+            var inputs = Array.ConvertAll(keys, key => KeyInput(key.Vk, key.Down));
+            return SendInput((uint)inputs.Length, inputs, InputSize) == inputs.Length;
+        }
+
+        /// <summary>
         /// Press or release a key, as the mapped keys and desktop controls send them. False when Windows refused it. Sent
         /// by reference, so a held key repeating many times a second allocates nothing.
         /// </summary>
         internal static bool SetMappedKey(ushort vk, bool down)
         {
-            var scan = MapVirtualKey(vk, 4); // MAPVK_VK_TO_VSC_EX keeps the extended-key prefix
-            uint flags = (scan & 0xFF00) == 0xE000 ? 1u : 0u;
-            if (!down) flags |= 2;
-            var input = new INPUT { type = 1, ki = new KEYBDINPUT { wVk = vk, wScan = (ushort)(scan & 0xFF), dwFlags = flags } };
+            var input = KeyInput(vk, down);
             return SendOneInput(1, ref input, InputSize) == 1;
         }
 
@@ -203,7 +221,7 @@ namespace Scarlett.Services
         /// </summary>
         internal static bool SetScanKey(ushort scan, bool down)
         {
-            var input = new INPUT { type = 1, ki = new KEYBDINPUT { wScan = scan, dwFlags = 8u /*SCANCODE*/ | (down ? 0u : 2u) } };
+            var input = new INPUT { type = 1, ki = new KEYBDINPUT { wScan = scan, dwFlags = 8u /*SCANCODE*/ | (down ? 0u : 2u), dwExtraInfo = OwnKey } };
             return SendOneInput(1, ref input, InputSize) == 1;
         }
 

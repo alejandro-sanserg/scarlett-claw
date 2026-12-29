@@ -59,7 +59,8 @@ namespace Scarlett.Services.Power
         /// <param name="packageName">Scarlett's package name.</param>
         /// <param name="widgetFamily">Scarlett's widget package family, which the handoff puts in Game Bar's device slot.</param>
         /// <param name="makersWidget">The maker's own widget, or null when it has none.</param>
-        internal static string AddScript(string[] services, string? packageName, string widgetFamily, string? makersWidget)
+        /// <param name="tasks">Scheduled tasks of the maker's the handoff disables too, by name.</param>
+        internal static string AddScript(string[] services, string? packageName, string widgetFamily, string? makersWidget, string[]? tasks = null)
         {
             if (string.IsNullOrEmpty(packageName) || !HidHideSetupScript.ValidPackageName(packageName)) return "";
             return $$"""
@@ -68,7 +69,7 @@ namespace Scarlett.Services.Power
                     $returnFolder = Join-Path $env:ProgramFiles '{{FolderUnderProgramFiles}}'
                     New-Item -ItemType Directory -Path $returnFolder -Force | Out-Null
                     $returnFile = Join-Path $returnFolder '{{ScriptName}}'
-                    [IO.File]::WriteAllText($returnFile, '{{Quote(ReturnScript(services, packageName, widgetFamily, makersWidget))}}', (New-Object System.Text.UTF8Encoding($false)))
+                    [IO.File]::WriteAllText($returnFile, '{{Quote(ReturnScript(services, packageName, widgetFamily, makersWidget, tasks))}}', (New-Object System.Text.UTF8Encoding($false)))
                     $returnAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$returnFile`""
                     # At sign-in too: Windows' fast start-up is a sign-in without a start-up. Some time in, so Windows'
                     # package store answers before the task asks whether Scarlett is installed.
@@ -97,7 +98,7 @@ namespace Scarlett.Services.Power
         /// Bar's slot only while Scarlett's widget is still in it. A service that can't be set keeps the task, so the next
         /// start tries again; otherwise the task and its folder go.
         /// </summary>
-        internal static string ReturnScript(string[] services, string packageName, string widgetFamily, string? makersWidget) => $$"""
+        internal static string ReturnScript(string[] services, string packageName, string widgetFamily, string? makersWidget, string[]? tasks = null) => $$"""
             # Scarlett: run at start-up and sign-in by the SYSTEM task {{ReturnTask}}. Written when Scarlett took control of
             # the device. Once Scarlett is uninstalled for every user, it turns the maker's services back on,
             # removes Scarlett's Game Bar widget and then itself.
@@ -118,9 +119,10 @@ namespace Scarlett.Services.Power
                 if ($service.StartType -ne 'Disabled') { continue }
                 try {
                     Set-Service -Name $service.Name -StartupType Automatic -ErrorAction Stop
-                    Start-Process -FilePath $sc -ArgumentList 'start', $service.Name -WindowStyle Hidden -ErrorAction SilentlyContinue
+                    Start-Process -FilePath $sc -ArgumentList 'start', "`"$($service.Name)`"" -WindowStyle Hidden -ErrorAction SilentlyContinue
                 } catch { $failed = $true }
             }
+            {{TasksBack(tasks)}}
             if ((Get-ItemProperty '{{GamingKey}}' -ErrorAction SilentlyContinue).OEMGameBarWidget -eq '{{Quote(widgetFamily)}}') {
                 {{ArmouryCrateScripts.SlotScript(scarlett: false, widgetInstalled: false, widgetFamily, makersWidget)}}
             }
@@ -136,6 +138,12 @@ namespace Scarlett.Services.Power
             $parent = Split-Path $folder
             if ((Test-Path -LiteralPath $parent) -and @(Get-ChildItem -LiteralPath $parent -Force).Count -eq 0) { Remove-Item -LiteralPath $parent -Force -ErrorAction SilentlyContinue }
             exit 0
+            """;
+
+        private static string TasksBack(string[]? tasks) => tasks is not { Length: > 0 } ? "" : $$"""
+            foreach ($task in @(Get-ScheduledTask -TaskPath '\' -ErrorAction SilentlyContinue | Where-Object { @({{string.Join(",", tasks.Select(t => $"'{Quote(t)}'"))}}) -contains $_.TaskName -and $_.State -eq 'Disabled' })) {
+                try { $task | Enable-ScheduledTask -ErrorAction Stop | Out-Null } catch { $failed = $true }
+            }
             """;
 
         /// <summary>A value inside a single-quoted PowerShell string.</summary>

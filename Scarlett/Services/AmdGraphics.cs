@@ -378,7 +378,7 @@ namespace Scarlett.Services
         {
             if (_system != IntPtr.Zero) return true;
             // A safe start (SafeStart): ADLX isn't loaded, so every feature reads as unsupported this run.
-            if (SafeStart.Active || (_tried && (_openAgainAt is not { } at || DateTime.UtcNow < at))) return false;
+            if (SafeStart.Active || IntelGraphics.Here || (_tried && (_openAgainAt is not { } at || DateTime.UtcNow < at))) return false;
             _tried = true;
             if (Open())
             {
@@ -572,6 +572,14 @@ namespace Scarlett.Services
         /// </summary>
         private static FrameRate FrameRateTarget(bool? on, int? fps)
         {
+            // An MSI Claw: Intel's driver has the limit.
+            if (IntelGraphics.Here)
+            {
+                var limit = IntelGraphics.FrameLimit(on, fps, out bool refused);
+                if (refused) _refused = true;
+                System.Threading.Volatile.Write(ref _frameLimitSeen, limit.On ? limit.Fps : 0);
+                return limit;
+            }
             IntPtr svc = Services(), list = IntPtr.Zero, gpu = IntPtr.Zero, frtc = IntPtr.Zero;
             try
             {

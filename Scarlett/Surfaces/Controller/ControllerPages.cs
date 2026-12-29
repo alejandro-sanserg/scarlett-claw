@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Services.Devices;
 using Scarlett.Services.MouseControls;
 using Scarlett.Services.Power;
 using Scarlett.Surfaces.Themes;
@@ -757,7 +758,7 @@ namespace Scarlett.Surfaces
                 {
                     if (!role && !ControllerMap.SetDeviceLayerButton(button, true)) DebugLogger.Log($"[Controller] {button} can't take the Secondary function role");
                     panel.Back?.Invoke();
-                }, L10n.Get("SecondaryBackButtonDescription") + " " + L10n.Get("SecondaryBackButtonNote")));
+                }, L10n.Get("SecondaryBackButtonDescription") + " " + L10n.Get(ControllerMap.BackButtonNoteKey)));
             if (choices.ControllerButtons.Count > 0)
             {
                 // Set inside the controller (ControllerMap.BackButtonRemap): the back buttons page says how that works.
@@ -858,7 +859,7 @@ namespace Scarlett.Surfaces
             RebuildOnChange(panel, Build);
             AddMenuPreview(panel, () => panel.List.Current?.Preview?.Invoke());
             // Where some can be controller buttons: that they are set inside the controller, and when.
-            string detail = L10n.Get("DeviceBackButtonsDescription");
+            string detail = L10n.Get(ControllerMap.BackButtonRemap?.DescriptionKey ?? "DeviceBackButtonsDescription");
             if (ControllerMap.DeviceHasControllerButtons && ControllerMap.BackButtonRemap?.NoteKey is { } note) detail += " " + L10n.Get(note);
             PushMappingPage(panel, name, detail);
         }

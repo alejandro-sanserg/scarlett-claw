@@ -3,7 +3,7 @@ using Scarlett.Services.Power;
 namespace Scarlett.Services.Devices
 {
     /// <summary>The kinds of handheld Scarlett tells apart. Generic: any other PC, or a handheld it doesn't know.</summary>
-    internal enum HandheldFamily { Generic, Ally, LegionGo, LegionGoS }
+    internal enum HandheldFamily { Generic, Ally, LegionGo, LegionGoS, Claw }
 
     // Which family the detected models make: kept apart from Handheld.cs, which builds the capabilities (and so needs
     // the hardware code), so the tests can check it on its own.
@@ -14,8 +14,9 @@ namespace Scarlett.Services.Devices
         /// decides (PowerService tries AllyPower first). The Legion Go and Go 2 share their detachable controllers;
         /// the Go S has built-in ones.
         /// </summary>
-        internal static HandheldFamily FamilyFor(AllyModel? ally, LegionModel? legion) =>
+        internal static HandheldFamily FamilyFor(AllyModel? ally, LegionModel? legion, ClawModel? claw = null) =>
             ally != null ? HandheldFamily.Ally
+            : claw != null ? HandheldFamily.Claw
             : legion?.Controller switch
             {
                 LegionControllerKind.Detachable => HandheldFamily.LegionGo,

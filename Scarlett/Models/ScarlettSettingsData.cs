@@ -208,6 +208,9 @@ namespace Scarlett.Models
         /// <summary>A Legion's controller: where vibration was picked, and what was there before Scarlett's first write.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Scarlett.Services.Devices.LegionControllerSettings? LegionController { get; set; }
+        /// <summary>What Scarlett set on an MSI Claw's controller, and how it was before.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Scarlett.Services.Devices.ClawControllerSettings? ClawController { get; set; }
         /// <summary>
         /// Back paddles set to "Secondary function" (BackLeft / BackRight): while one is held, the other buttons perform
         /// their secondary function in the map in front (<see cref="SecondaryFunctions"/>, or a game's own in

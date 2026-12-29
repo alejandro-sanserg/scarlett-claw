@@ -240,11 +240,11 @@ namespace Scarlett.Tests
                 'Where-Object' = ''; 'ForEach-Object' = ''; 'Select-Object' = 'First'; 'Sort-Object' = 'Descending'; 'Out-Null' = ''; 'Add-Member' = 'PassThru'
                 'ConvertFrom-Json' = ''; 'ConvertTo-Json' = ''; 'Get-Date' = ''; 'Get-Command' = ''
             }
-            $methods = @('ToString', 'Substring', 'Trim', 'StartsWith', 'AddDays', 'Split', 'IndexOf', 'WaitOne', 'WaitForExit')
-            $statics = @('[IO.Path]::GetFileName', '[IO.Path]::GetPathRoot', '[IO.File]::ReadAllText', '[regex]::Escape', '[Math]::Max', '[Math]::Min', '[Diagnostics.Stopwatch]::StartNew', '[guid]::NewGuid', '[Runtime.InteropServices.Marshal]::GetLastWin32Error')
+            $methods = @('ToString', 'Substring', 'Trim', 'StartsWith', 'AddDays', 'Split', 'IndexOf', 'WaitOne', 'WaitForExit', 'AddSeconds')
+            $statics = @('[IO.Path]::GetFileName', '[IO.Path]::GetPathRoot', '[IO.File]::ReadAllText', '[regex]::Escape', '[Math]::Max', '[Math]::Min', '[Math]::Abs', '[Math]::Round', '[Math]::Exp', '[Diagnostics.Stopwatch]::StartNew', '[guid]::NewGuid', '[Runtime.InteropServices.Marshal]::GetLastWin32Error')
             # From types the script itself compiles: with a stand-in for Add-Type there is no such type to call.
             if ($stubs -contains 'Add-Type') { $statics += '[ScarlettNewDev]::UpdateDriverForPlugAndPlayDevices', '[Scarlett.Awake]::SetThreadExecutionState' }
-            $types = @('string', 'int', 'uint32', 'ordered', 'pscustomobject', 'void', 'ref')
+            $types = @('string', 'int', 'int[]', 'byte', 'byte[]', 'double', 'bool', 'DateTime', 'uint32', 'ordered', 'pscustomobject', 'void', 'ref')
             $never = @('TypeDefinitionAst', 'BaseCtorInvokeMemberExpressionAst', 'UsingStatementAst', 'ConfigurationDefinitionAst', 'DynamicKeywordStatementAst', 'AttributeAst')
             # Setting one of these fails, and the script goes on with what PowerShell has in it ($home: the user's folder).
             $fixed = @(Get-Variable | Where-Object { "$($_.Options)" -match 'ReadOnly|Constant' } | ForEach-Object { $_.Name }) + 'PSDefaultParameterValues'

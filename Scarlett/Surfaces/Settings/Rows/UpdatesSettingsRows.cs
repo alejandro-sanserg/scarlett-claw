@@ -105,7 +105,6 @@ namespace Scarlett.Surfaces
             PadRow.Section(L10n.Get("Troubleshooting")),
             new() { Label = L10n.Get("RecentLog"), Glyph = "", OpensPage = true, Detail = L10n.Get("RecentLogDescription"),
                 Invoke = OpenDiagnosticLog },
-            ReportRow(),
             new() { Label = L10n.Get("RepairScarlett"), Glyph = "", Detail = L10n.Get("RepairScarlettDescription"),
                 Invoke = Shell.RepairScarlett },
             .. WidgetRows(),

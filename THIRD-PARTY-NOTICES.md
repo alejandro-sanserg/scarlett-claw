@@ -152,6 +152,9 @@ Scarlett's Legion Go helper (`Scarlett/Services/Power/LegionScripts.cs`) and the
 **GoPilot** by **Daniel Lavía** (<https://github.com/dlavia/GoPilot>): an elevated helper answering on a named pipe,
 the order in which power limits are written, the fan table's layout, the Legion Go S's factory fan curve, the
 charge-limit feature, and following the firmware's mode-change event. Each adapted place says so in a comment.
+The MSI Claw's helper (`Scarlett/Services/Power/ClawScripts.cs`) shares the pipe and its checks with it
+(`Scarlett/Services/Power/HelperScripts.cs`). The Claw's block numbers, controller commands and key codes are facts of
+the hardware, looked up in Handheld Companion, hhd and the Linux kernel's drivers; no code was taken from them.
 GoPilot is licensed **MIT**:
 
 > MIT License

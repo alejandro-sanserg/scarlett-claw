@@ -53,6 +53,19 @@ namespace Scarlett.Services.Power
             ? now with { Fast = Math.Clamp(now.Fast + dir, now.Slow, Math.Max(now.Slow, most.Fast)) }
             : now with { Slow = Math.Clamp(now.Slow + dir, now.Steady, Math.Max(now.Steady, Math.Min(now.Fast, most.Slow))) };
 
+        /// <summary>
+        /// The same for a firmware with one boost limit, which gets the higher of the two numbers and wants it
+        /// <paramref name="above"/> the steady watts at least (<see cref="IPowerBackend.OneBoostAbove"/>).
+        /// </summary>
+        internal static BoostLimits StepOne(BoostLimits now, int dir, BoostLimits most, int above)
+        {
+            int least = now.Steady + above, boost = Math.Clamp(One(now, above) + dir, least, Math.Max(least, most.Fast));
+            return now with { Slow = boost, Fast = boost };
+        }
+
+        /// <summary>The one boost limit such a firmware gets.</summary>
+        internal static int One(BoostLimits limits, int above) => Math.Max(limits.Fast, limits.Steady + above);
+
         /// <summary>The settings with a level's limits set, or no longer kept when they are the <paramref name="makers"/>. A new dictionary.</summary>
         internal static Dictionary<string, List<int>> With(IReadOnlyDictionary<string, List<int>>? saved, string level, PowerSource source, BoostLimits limits, BoostLimits makers)
         {

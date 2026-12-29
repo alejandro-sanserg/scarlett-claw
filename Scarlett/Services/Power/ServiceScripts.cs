@@ -38,9 +38,10 @@ namespace Scarlett.Services.Power
                 })
                 $serviceProcesses = @()
 
-                # A start or stop request, sent by sc.exe in its own process and not waited for.
+                # A start or stop request, sent by sc.exe in its own process and not waited for. The quotes are for a name
+                # with spaces (MSI Foundation Service): Start-Process passes its arguments on without any.
                 function Send-Control($verb, $name) {
-                    Start-Process -FilePath $sc -ArgumentList $verb, $name -WindowStyle Hidden -ErrorAction SilentlyContinue
+                    Start-Process -FilePath $sc -ArgumentList $verb, "`"$name`"" -WindowStyle Hidden -ErrorAction SilentlyContinue
                 }
                 # Wait until $done says so or the time is up, and say which.
                 function Wait-Until([scriptblock]$done, [int]$seconds) {

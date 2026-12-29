@@ -41,7 +41,7 @@ namespace Scarlett.Tests
             Assert.DoesNotContain("-Wait", script);
             // Requests go out through sc.exe, a system program by its full path, in its own process.
             Assert.Contains("Join-Path $env:SystemRoot 'System32\\sc.exe'", script);
-            Assert.Contains("Start-Process -FilePath $sc -ArgumentList $verb, $name -WindowStyle Hidden", script);
+            Assert.Contains("Start-Process -FilePath $sc -ArgumentList $verb, \"`\"$name`\"\" -WindowStyle Hidden", script);
             // Every wait loop has a deadline.
             Assert.Contains("[DateTime]::UtcNow -lt $deadline", script);
         }

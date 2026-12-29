@@ -45,6 +45,8 @@ namespace Scarlett.Services.Devices
         bool InUse { get; }
         /// <summary>The device didn't take the curve as it is, and runs its fans by itself.</summary>
         bool Refused { get; }
+        /// <summary>The resource key of the line that says what the curve does and who follows it.</summary>
+        string DescriptionKey => "FanCurveDescription";
         /// <summary>The speed at one temperature a step up or down. Saved, and written once the steps stop.</summary>
         void Step(int index, int dir);
         /// <summary>
@@ -400,12 +402,17 @@ namespace Scarlett.Services.Devices
     /// (DeviceButtonInfo.RemapCode) and what they are set to (a press set to a controller button in the device button
     /// maps) are decided elsewhere; this writes it. Written only while Scarlett controls the device and no other control
     /// app has the controller. Only buttons Scarlett mapped are ever written back to disabled, so a mapping made in the
-    /// maker's software stays; handing the device back disables every mapping Scarlett left.
+    /// maker's software stays; handing the device back disables every mapping Scarlett left, or puts back what stood there
+    /// before where that can be read (an MSI Claw).
     /// </summary>
     internal interface IBackButtonRemap
     {
         /// <summary>A note for the back buttons page (a resource key), such as it being experimental here, or null.</summary>
         string? NoteKey { get; }
+        /// <summary>What the back buttons page says of the buttons (a resource key).</summary>
+        string DescriptionKey => "DeviceBackButtonsDescription";
+        /// <summary>What a secondary function doesn't keep from the game while one of them holds the layer (a resource key).</summary>
+        string SecondaryNoteKey => "SecondaryBackButtonNote";
         /// <summary>Once, at start: write again when the controller comes back or Scarlett takes control, and clear on a hand-back.</summary>
         void Start();
         /// <summary>
@@ -413,6 +420,8 @@ namespace Scarlett.Services.Devices
         /// one. Writes, off the calling thread and one write at a time, only what differs from what was written last.
         /// </summary>
         void Apply(IReadOnlyDictionary<string, GamepadInputId?> wanted);
+        /// <summary>Scarlett is closing: no button is left typing a key that only Scarlett listens for. On this thread, a moment at most.</summary>
+        void Close() { }
     }
 
     /// <summary>What the built-in controller's own chip takes from Scarlett, and which of its inputs are its own.</summary>

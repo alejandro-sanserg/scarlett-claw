@@ -274,6 +274,7 @@ namespace Scarlett.Pages
             // The Go 2 is fully supported; the other Legions' control is still untried.
             details.Children.Add(Text(LegionModel.Current is { IsExperimental: false } ? L10n.Get("LegionGo2Description")
                 : LegionModel.Current != null ? L10n.Get("ExperimentalLegionDescription")
+                : ClawModel.Current != null ? L10n.Get("ClawDescription")
                 : _detected.IsExperimental ? L10n.Get("ExperimentalDeviceDescription")
                 : L10n.Get("ScarlettUsesModelShowRightControls"), TypeRamp.Subtitle, Muted));
             var buttons = new StackPanel { Spacing = 9, Margin = new Thickness(0, 14, 0, 0) };
@@ -322,6 +323,7 @@ namespace Scarlett.Pages
                 L10n.Format("ChooseWhatManagesPowerOnYour", _detected?.Name));
             details.Children.Add(Benefit(L10n.Get("InGameMenu"), LegionModel.Current != null
                 ? L10n.Get("PressLegionLToResumeSuspendAdjust")
+                : ClawModel.Current != null ? L10n.Get("PressLowerRightToResumeSuspendAdjust")
                 : L10n.Get("PressCommandCenterToResumeSuspend")));
             details.Children.Add(Benefit(L10n.Get("PerGameTDP"), L10n.Get("SetSeparateWattLimitsBatteryPluggedIn")));
             details.Children.Add(Benefit(L10n.Get("SavePowerWhenYouSuspend"), L10n.Get("LowerPowerLimitWhenGamesSuspended")));

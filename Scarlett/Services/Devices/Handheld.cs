@@ -5,8 +5,8 @@ using System;
 namespace Scarlett.Services.Devices
 {
     /// <summary>
-    /// The handheld Scarlett runs on, from the one place that detects it: <see cref="AllyModel"/> and
-    /// <see cref="LegionModel"/>, with no detection of its own. Built the first time it is asked, from models that are
+    /// The handheld Scarlett runs on, from the one place that detects it: <see cref="AllyModel"/>,
+    /// <see cref="LegionModel"/> and <see cref="ClawModel"/>, with no detection of its own. Built the first time it is asked, from models that are
     /// themselves detected on first use, so a development preview set at startup (DevPreview) counts as before. Never
     /// null: a PC that isn't a handheld Scarlett knows is a generic one, with no capabilities. Its controller switch goes
     /// through <see cref="ControllerPowerHold"/>, so nothing switches the built-in controller on while it is held off for
@@ -14,16 +14,17 @@ namespace Scarlett.Services.Devices
     /// </summary>
     internal static partial class Handheld
     {
-        private static readonly Lazy<IHandheld> Detected = new(() => ControllerPowerHold.Guard(For(AllyModel.Current ?? AllyModel.Unrecognized, LegionModel.Current)));
+        private static readonly Lazy<IHandheld> Detected = new(() => ControllerPowerHold.Guard(For(AllyModel.Current ?? AllyModel.Unrecognized, LegionModel.Current, ClawModel.Current)));
 
         /// <summary>This device.</summary>
         internal static IHandheld Current => Detected.Value;
 
         /// <summary>The handheld these models make (<see cref="FamilyFor"/>): an Ally Scarlett doesn't know yet is an Ally too.</summary>
-        internal static IHandheld For(AllyModel? ally, LegionModel? legion) => FamilyFor(ally, legion) switch
+        internal static IHandheld For(AllyModel? ally, LegionModel? legion, ClawModel? claw = null) => FamilyFor(ally, legion, claw) switch
         {
             HandheldFamily.Ally => new AllyHandheld(ally!),
             HandheldFamily.LegionGo or HandheldFamily.LegionGoS => new LegionHandheld(legion!),
+            HandheldFamily.Claw => new ClawHandheld(claw!),
             _ => GenericHandheld.Instance,
         };
 
@@ -41,7 +42,8 @@ namespace Scarlett.Services.Devices
         /// this is: an Ally's or a Legion Go's own controls are never an external controller.
         /// </summary>
         internal static bool IsBuiltInGamepad(ushort vendorId, ushort productId) =>
-            AllyController.IsBuiltInGamepad(vendorId, productId) || LegionButtons.IsBuiltInGamepad(vendorId, productId);
+            AllyController.IsBuiltInGamepad(vendorId, productId) || LegionButtons.IsBuiltInGamepad(vendorId, productId)
+            || ClawPadReports.IsBuiltInGamepad(vendorId, productId);
     }
 
     /// <summary>

@@ -41,6 +41,8 @@ namespace Scarlett.Services.Power
         Read,
         /// <summary>Published by someone who read them on a device; not checked by Scarlett.</summary>
         Published,
+        /// <summary>The maker publishes none: chosen by Scarlett for the device, and called Scarlett's.</summary>
+        Scarlett,
     }
 
     /// <summary>

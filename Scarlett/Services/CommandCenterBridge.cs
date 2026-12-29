@@ -1334,8 +1334,8 @@ namespace Scarlett.Services
             {
                 var inputs = new[]
                 {
-                    new INPUT { type = 1, U = new InputUnion { ki = new KEYBDINPUT { wVk = vk, wScan = scan } } },
-                    new INPUT { type = 1, U = new InputUnion { ki = new KEYBDINPUT { wVk = vk, wScan = scan, dwFlags = 0x0002 } } },
+                    new INPUT { type = 1, U = new InputUnion { ki = new KEYBDINPUT { wVk = vk, wScan = scan, dwExtraInfo = GameSession.OwnKey } } },
+                    new INPUT { type = 1, U = new InputUnion { ki = new KEYBDINPUT { wVk = vk, wScan = scan, dwFlags = 0x0002, dwExtraInfo = GameSession.OwnKey } } },
                 };
                 return SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>()) == inputs.Length;
             }
@@ -1343,7 +1343,7 @@ namespace Scarlett.Services
             private static INPUT Key(ushort vk, bool up) => new()
             {
                 type = 1,
-                U = new InputUnion { ki = new KEYBDINPUT { wVk = vk, dwFlags = (up ? 0x0002u : 0) | (vk == Win || vk == PrintScreen ? 0x0001u : 0) } },
+                U = new InputUnion { ki = new KEYBDINPUT { wVk = vk, dwFlags = (up ? 0x0002u : 0) | (vk == Win || vk == PrintScreen ? 0x0001u : 0), dwExtraInfo = GameSession.OwnKey } },
             };
 
             [StructLayout(LayoutKind.Sequential)] private struct INPUT { public uint type; public InputUnion U; }

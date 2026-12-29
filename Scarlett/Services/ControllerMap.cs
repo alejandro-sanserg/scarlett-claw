@@ -263,8 +263,11 @@ namespace Scarlett.Services
         /// their ordinary keyboard key replaced. Where back buttons hold the layer (a Legion Go), their own press always
         /// (experimental).
         /// </summary>
-        public static string SecondaryLimitKey => !ChipRemapping ? "SecondaryBackButtonNote"
+        public static string SecondaryLimitKey => !ChipRemapping ? BackButtonNoteKey
             : SecondaryHidesOwnPress ? "SecondaryOwnPressHidden" : "SecondaryOwnPressStillReachesGame";
+
+        /// <summary>That note where back buttons hold the layer.</summary>
+        public static string BackButtonNoteKey => BackButtonRemap?.SecondaryNoteKey ?? "SecondaryBackButtonNote";
 
         /// <summary>The same for one button: a trigger is kept back only with <see cref="TriggersKeptBack"/>, else its own press still reaches the game.</summary>
         public static string SecondaryLimitKeyFor(GamepadInputId id) =>

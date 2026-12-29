@@ -38,6 +38,9 @@ namespace Scarlett.Services.Power
         /// <summary>Limits can boost here, on one power source at least: whether Stop boosting is offered at all.</summary>
         bool CanBoost => false;
 
+        /// <summary>Where the firmware has one boost limit, not a slow and a fast one: how far it has to be above the level at least. Else null.</summary>
+        int? OneBoostAbove => null;
+
         /// <summary>
         /// The limit in force is a power level that runs in the maker's own mode, on a power source where it isn't known what
         /// that mode holds (a plugged-in Legion Go): the level's watts are then no limit to hold the chip to. Any thread.
@@ -127,7 +130,7 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// Scarlett controls the device, but the elevated helper the handoff installs is an older version (or gone):
-        /// choosing Scarlett again runs the handoff again, which renews it. Only the Legion Go has such a helper.
+        /// choosing Scarlett again runs the handoff again, which renews it. The Legion Go and the MSI Claw have such a helper.
         /// </summary>
         bool HelperOutdated => false;
 

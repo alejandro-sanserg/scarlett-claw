@@ -23,6 +23,7 @@ namespace Scarlett.Tests
         private const string Sid = "S-1-5-21-1111111111-2222222222-3333333333-1001";
         private const string User = @"HANDHELD\player";
         private const string LegionHelper = @"C:\Program Files\Scarlett\legion-power.ps1";
+        private const string ClawHelper = @"C:\Program Files\Scarlett\claw-power.ps1";
         private const string Widget = "ScarlettWidget_33vtajdqryaqa";
 
         internal static readonly Guid Run = new("11111111-2222-3333-4444-555555555555");
@@ -42,6 +43,7 @@ namespace Scarlett.Tests
                 foreach (bool on in new[] { false, true })
                 {
                     yield return new("ArmouryCrateScripts.cs", $"Armoury Crate {(on ? "on" : "off")}, {name}", ArmouryCrateScripts.ChangeScript(on, slot));
+                    yield return new("ClawScripts.cs", $"MSI Center M {(on ? "on" : "off")}, {name}", ClawScripts.ChangeScript(on, User, ClawHelper, "", slot));
                     yield return new("LegionScripts.cs", $"Legion Space {(on ? "on" : "off")}, {name}", LegionScripts.ChangeScript(on, User, LegionHelper, "", slot, fullFanOff: on));
                 }
             foreach (var (name, services, widget) in new[] { ("Armoury Crate", ArmouryCrateScripts.Services, ArmouryCrateScripts.ArmouryCrateWidget), ("Legion Space", LegionScripts.Services, (string?)null) })
@@ -54,6 +56,9 @@ namespace Scarlett.Tests
             foreach (var model in LegionModel.Models)
                 yield return new("LegionScripts.cs", $"the helper on the {model.Name}", LegionScripts.HelperScript(new LegionScripts.HelperSettings(
                     LegionHelperProtocol.PipeName, Sid, LegionModel.MinWatts, model.MaxWatts, model.FanCurveFloor)));
+            foreach (var model in ClawModel.Models)
+                yield return new("ClawScripts.cs", $"the helper on the {model.Name}", ClawScripts.HelperScript(new ClawScripts.HelperSettings(
+                    ClawHelperProtocol.PipeName, Sid, ClawModel.MinWatts, model.MaxWatts, ClawModel.MaxBoost)));
             yield return new("ServiceScripts.cs", "the services' pieces", string.Join("\n",
                 ServiceScripts.Setup(new[] { "DAService" }, new[] { "LegionSpace" }), ServiceScripts.Start("it did not start"), ServiceScripts.Stop, ServiceScripts.Rollback));
             yield return new("ControlSoftware.cs", "G-Helper off", GHelperScripts.Off(Sid));

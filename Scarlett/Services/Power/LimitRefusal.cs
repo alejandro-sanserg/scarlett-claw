@@ -6,9 +6,10 @@ namespace Scarlett.Services.Power
     /// meanwhile (its name), or null when that couldn't be set either. Restricted (<see cref="Restricted"/>): the firmware's
     /// own range doesn't reach the limit asked for, so it is held at <see cref="Held"/>, the nearest the range allows
     /// (<see cref="RangeMin"/> to <see cref="RangeMax"/>, null when not known); no mode is changed for it.
+    /// <see cref="Unreadable"/>: an MSI Claw, whose firmware can't be asked which limits it holds, so no numbers are shown.
     /// </summary>
     internal sealed record LimitRefusal(int Watts, int? Sustained, int? SlowBoost, int? FastBoost, string? Mode,
-        int? Held = null, int? RangeMin = null, int? RangeMax = null)
+        int? Held = null, int? RangeMin = null, int? RangeMax = null, bool Unreadable = false)
     {
         /// <summary>The firmware's own range doesn't hold the limit asked: it is held at <see cref="Held"/> instead. Not a fault.</summary>
         internal bool Restricted => Held != null;

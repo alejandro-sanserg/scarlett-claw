@@ -23,7 +23,7 @@ namespace Scarlett.Surfaces
         private PadRow FanCurveRow(IFanCurve curve) => new()
         {
             Label = L10n.Get("FanCurve"), Glyph = "\uE9D9", Indent = true, OpensPage = true,
-            Detail = L10n.Get("FanCurveDescription"),
+            Detail = L10n.Get(curve.DescriptionKey),
             Blocked = NeedsPerformanceControl,
             Value = () => L10n.Get(curve.Changed ? "Custom" : "Default"),
             Note = () => FanCurveNote(curve),
@@ -69,7 +69,7 @@ namespace Scarlett.Surfaces
                 status.Text = curve.Refused ? L10n.Get("FanCurveNotTaken") : curve.InUse ? L10n.Get("InUse") : L10n.Format("FanCurveNotInUse0", FanModeName());
                 status.Foreground = Palette.SharedPaint(curve.Refused ? Palette.DangerText : curve.InUse ? Palette.Accent : Palette.Text);
                 bool lowest = curve.Lowest[graph.Picked] > 0 && curve.Speeds[graph.Picked] == curve.Lowest[graph.Picked];
-                note.Text = L10n.Get(lowest ? "FanCurveLowest" : "FanCurveDescription");
+                note.Text = L10n.Get(lowest ? "FanCurveLowest" : curve.DescriptionKey);
                 use.Visibility = curve.InUse ? Visibility.Collapsed : Visibility.Visible;
                 reset.Visibility = curve.Changed ? Visibility.Visible : Visibility.Collapsed;
                 var hints = new List<(string, string)> { ("←→", L10n.Get("FanCurveTemperature")), ("↑↓", L10n.Get("FanCurveSpeed")) };

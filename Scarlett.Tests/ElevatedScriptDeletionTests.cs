@@ -44,6 +44,12 @@ namespace Scarlett.Tests
             new(MakerReturn, "Remove-Item -LiteralPath $parent -Force -ErrorAction SilentlyContinue", @"Program Files\Scarlett, only when it is empty", When: Empty),
             new("LegionScripts.cs", "Remove-Item -LiteralPath $helper -Force -ErrorAction SilentlyContinue", "Scarlett's own helper script, one file"),
             new("LegionScripts.cs", "Unregister-ScheduledTask -TaskName 'ScarlettLegionPower' -Confirm:$false", "the helper's own task"),
+            new("ClawScripts.cs", GameBarSlot, "the same value on an MSI Claw"),
+            new("ClawScripts.cs", "Remove-Item -LiteralPath $helper -Force -ErrorAction SilentlyContinue", "Scarlett's own helper script, one file"),
+            new("ClawScripts.cs", "Unregister-ScheduledTask -TaskName 'ScarlettClawPower' -Confirm:$false", "the helper's own task"),
+            new("ClawScripts.cs", "Remove-Item -LiteralPath $mark -Force -ErrorAction SilentlyContinue", "the helper's note that it has the fans, one file beside it"),
+            new("ClawScripts.cs", "Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue", "the helper's note of who set the limits before, one file beside it", In: "Keep-Owner"),
+            new("ClawScripts.cs", "Remove-Item -LiteralPath (Join-Path (Split-Path $helper) $note) -Force -ErrorAction SilentlyContinue", "the helper's three notes, once the device is given back"),
             new("GamepadRestartScript.cs", "Unregister-ScheduledTask -TaskName $t -Confirm:$false", "the three tasks that switch the gamepad"),
             new("FpsSetup.cs", "Remove-ItemProperty -LiteralPath $ftKey -Name $ftName", "a trace rule this run wrote where there was none"),
             new(PowerButton, "Remove-ItemProperty -LiteralPath $ftKey -Name $ftName", "the same, inside the set-up"),
@@ -110,6 +116,13 @@ namespace Scarlett.Tests
         private static readonly Dictionary<string, Dictionary<string, string[]>> Values = new()
         {
             ["LegionScripts.cs"] = new() { ["helper"] = new[] { @"'C:\Program Files\Scarlett\legion-power.ps1'" } },
+            ["ClawScripts.cs"] = new()
+            {
+                ["helper"] = new[] { @"'C:\Program Files\Scarlett\claw-power.ps1'" },
+                ["mark"] = new[] { "State-File 'claw-fans-taken.txt'" },
+                ["file"] = new[] { "State-File 'claw-limits-owner.txt'", "State-File 'claw-fans-factory.txt'" },
+                ["note"] = new[] { "in 'claw-limits-owner.txt', 'claw-fans-factory.txt', 'claw-fans-taken.txt'" },
+            },
             [MakerReturn] = new()
             {
                 ["widget"] = new[] { "'ScarlettWidget_33vtajdqryaqa'" },
@@ -362,7 +375,9 @@ namespace Scarlett.Tests
             ["Scarlett/Services/GamepadRestartScript.cs"] = true,
             ["Scarlett/Services/Power/ArmouryCrateScripts.cs"] = true,
             ["Scarlett/Services/Power/ArmouryCrateServices.cs"] = false,
+            ["Scarlett/Services/Power/ClawScripts.cs"] = true,
             ["Scarlett/Services/Power/ControlSoftware.cs"] = true,
+            ["Scarlett/Services/Power/HelperScripts.cs"] = false, // the parts LegionScripts and ClawScripts share, read there
             ["Scarlett/Services/Power/LegionScripts.cs"] = true,
             ["Scarlett/Services/Power/MakerReturnScripts.cs"] = true,
             ["Scarlett/Services/Power/ServiceScripts.cs"] = true,
