@@ -1378,12 +1378,14 @@ namespace Scarlett
                     if (ShellPageControl.GameMenuOpen) ShellPageControl.ResumeFromMenu(unpause: false);
                     OpenWidget();
                     break;
+                case DeviceButtons.OpenHome:
                 case DeviceButtons.OpenLibrary:
                     if (UpdatePageControl.IsShowing) return;
                     // Other apps may react to the same press and grab the screen, so take the foreground back a
                     // moment later too.
-                    App.ShowTabFromRedirect("library");
-                    _ = Task.Delay(700).ContinueWith(_ => App.ShowTabFromRedirect("library"));
+                    string tab = function.Action == DeviceButtons.OpenHome ? Surfaces.ShellTabs.Home : Surfaces.ShellTabs.Library;
+                    App.ShowTabFromRedirect(tab);
+                    _ = Task.Delay(700).ContinueWith(_ => App.ShowTabFromRedirect(tab));
                     break;
                 case { } action when action != DeviceButtons.Nothing:
                     RunHoldAction(action);

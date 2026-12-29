@@ -6,7 +6,7 @@ namespace Scarlett.Models
     /// <summary>
     /// What one slot of a device button does (see <see cref="Scarlett.Services.DeviceButtons"/>). Exactly one of the three
     /// is set: a keyboard key or combination (a KeyCombo value), a controller button (a back button the controller
-    /// itself sends as a gamepad button), or an action id ("none", "menu", "widget", "library", or a HoldShortcuts
+    /// itself sends as a gamepad button), or an action id ("none", "menu", "widget", "home", "library", or a HoldShortcuts
     /// action such as "taskview"). A value this version doesn't know, or a controller button on a button that can't
     /// send one, counts as not set.
     /// </summary>

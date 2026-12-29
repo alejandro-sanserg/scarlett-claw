@@ -332,6 +332,7 @@ namespace Scarlett.Services
             {
                 DeviceButtons.Menu => L10n.Get("DeviceActionMenu"),
                 DeviceButtons.Widget => L10n.Get("DeviceActionWidget"),
+                DeviceButtons.OpenHome => L10n.Get("Home"),
                 DeviceButtons.OpenLibrary => L10n.Get("DeviceActionLibrary"),
                 DeviceButtons.Windows => L10n.Get("DeviceActionWindows"),
                 { } action when action != DeviceButtons.Nothing => ActionName(action),

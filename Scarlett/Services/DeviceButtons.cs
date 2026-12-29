@@ -128,9 +128,9 @@ namespace Scarlett.Services
         internal const string Windows = "windows";
 
         internal const string Nothing = HoldShortcuts.Nothing;
-        /// <summary>Scarlett's own actions: the in-game menu, the Command Center widget in Game Bar, Scarlett's Library.</summary>
-        internal const string Menu = "menu", Widget = "widget", OpenLibrary = "library";
-        internal static readonly string[] ScarlettActions = { Menu, Widget, OpenLibrary };
+        /// <summary>Scarlett's own actions: the in-game menu, the Command Center widget in Game Bar, Scarlett's Home and its Library.</summary>
+        internal const string Menu = "menu", Widget = "widget", OpenHome = "home", OpenLibrary = "library";
+        internal static readonly string[] ScarlettActions = { Menu, Widget, OpenHome, OpenLibrary };
         /// <summary>The Windows actions a slot can run (HoldShortcuts ids), in display order.</summary>
         internal static readonly string[] WindowsActions = HoldShortcuts.Actions.Where(a => a != HoldShortcuts.Nothing).ToArray();
 
@@ -351,7 +351,7 @@ namespace Scarlett.Services
         /// isn't a game with the in-game menu, and opens the quick menu on a hold. Library: Scarlett's Library, Task View
         /// on a hold. On a Legion (<paramref name="family"/>), Legion L and R do nothing on a hold: until one is set, their
         /// press goes at once rather than waiting to tell a press from a hold. The Xbox button: Windows, for both,
-        /// so the button does what it does without Scarlett (<see cref="Effective"/>). An extra button: its entry's
+        /// so the button does what it does without Scarlett (<see cref="Effective"/>). A Claw's lower left button: Home. An extra button: its entry's
         /// press, nothing on a hold. No secondary. Without a family, the Allys' defaults.
         /// </summary>
         internal static DeviceFunction Default(string button, DeviceSlot slot, DeviceButtonFamily? family = null) => slot switch
@@ -359,7 +359,7 @@ namespace Scarlett.Services
             DeviceSlot.Secondary => DeviceFunction.None,
             _ when Extra(button) is { } extra => slot == DeviceSlot.Press ? DeviceFunction.Of(extra.PressDefault) : DeviceFunction.None,
             _ when button == Xbox => DeviceFunction.LeftToWindows,
-            DeviceSlot.Press => DeviceFunction.Of(button == CommandCenter ? Menu : OpenLibrary),
+            DeviceSlot.Press => DeviceFunction.Of(button == CommandCenter ? Menu : family == DeviceButtonFamily.Claw ? OpenHome : OpenLibrary),
             _ when family is { } f && OnlyInControl(f) => DeviceFunction.None,
             _ => DeviceFunction.Of(HoldShortcuts.Default(button)),
         };

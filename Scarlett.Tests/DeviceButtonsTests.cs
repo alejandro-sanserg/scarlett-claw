@@ -2058,6 +2058,17 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AClawsLeftButtonGoesHomeUntilChanged()
+        {
+            const DeviceButtonFamily claw = DeviceButtonFamily.Claw;
+            Assert.Equal<DeviceFunction?>(Of(DeviceButtons.OpenHome), DeviceButtons.ForPress(null, claw, Lib, null, false));
+            Assert.Equal<DeviceFunction?>(Of(DeviceButtons.OpenHome), DeviceButtons.ForPress(null, claw, Lib, Game, false));
+            Assert.Equal<DeviceFunction?>(Of(DeviceButtons.Menu), DeviceButtons.ForPress(null, claw, CC, Game, false));
+            var library = DeviceButtons.WithGlobal(null, Lib, DeviceSlot.Press, Of(DeviceButtons.OpenLibrary), claw);
+            Assert.Equal<DeviceFunction?>(Of(DeviceButtons.OpenLibrary), DeviceButtons.ForPress(library, claw, Lib, Game, false));
+        }
+
+        [Fact]
         public void AClawsButtonsAreMsisUntilScarlettHasTheDevice()
         {
             Assert.False(DeviceButtons.Applies(CommandCenterCode, DeviceButtonFamily.Claw, false, false));
