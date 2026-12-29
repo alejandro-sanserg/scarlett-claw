@@ -73,7 +73,8 @@ jobs:
             echo '::notice::GitHub did not answer. Trying again tomorrow.'
             exit 0
           fi
-          git fetch -q --depth 1 origin 'refs/tags/*:refs/tags/*'
+          # Before our first release there are no tags, which git fetch takes for an error.
+          if [ -n "$(git ls-remote --tags origin)" ]; then git fetch -q --depth 1 origin 'refs/tags/*:refs/tags/*'; fi
           python3 scripts/claw/claw.py pick --releases "$RUNNER_TEMP/scarlett.json" --own-releases "$RUNNER_TEMP/own.json"
 
       - name: Leave a version alone that already failed
