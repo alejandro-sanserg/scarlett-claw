@@ -134,7 +134,7 @@ namespace Scarlett.Services.Power
         /// Armoury Crate has the buttons, because the player chose that and it is in control: Scarlett writes nothing to
         /// the controller chip (<see cref="ControlSoftware.MakerHasButtons"/>). Read on any thread.
         /// </summary>
-        internal static bool MakerHasButtons => GameControllerMapping.HardwareRemappingAvailable && (_handingButtons
+        internal static bool MakerHasButtons => GameControllerMapping.BackButtonsMappable && (_handingButtons
             || ControlSoftware.MakerHasButtons(SettingsStore.Data.ArmouryCrateHasButtons, ScarlettControl, _seenStatus));
 
         /// <summary>Another app has the controller's button mapping: a third-party one in control, or Armoury Crate by choice.</summary>
@@ -144,8 +144,8 @@ namespace Scarlett.Services.Power
         internal static (string? App, bool CanChoose) ButtonsOwner =>
             ControlSoftware.ButtonsOwner(ControlStatus, SettingsStore.Data.ArmouryCrateHasButtons);
 
-        /// <summary>There is a choice to show: an Ally whose chip Scarlett writes, with Armoury Crate on it.</summary>
-        internal static bool ButtonsOwnerShown => GameControllerMapping.HardwareRemappingAvailable
+        /// <summary>There is a choice to show: an Ally whose chip Scarlett writes (an X20 while M1 and M2 are Scarlett's), with Armoury Crate on it.</summary>
+        internal static bool ButtonsOwnerShown => GameControllerMapping.BackButtonsMappable
             && ControlApps.Current.Any(app => app.Maker && (app.Installed || app.Running));
 
         /// <summary>
@@ -246,6 +246,20 @@ namespace Scarlett.Services.Power
         internal static (bool Answered, bool MakerButtons) SetupAnswer { get; set; }
 
         public static string OemSoftware => ControlOwner.Name;
+
+        /// <summary>Scarlett isn't in control and the maker's software is switched off (<see cref="ControlSoftware.NothingInControl"/>). From the last look: never blocks.</summary>
+        internal static bool NothingInControl => ControlSoftware.NothingInControl(ControlStatus);
+
+        /// <summary>The software that has the device while Scarlett doesn't, as shown: "Legion Space", or "Legion Space (off)".</summary>
+        internal static string OemSoftwareShown => NothingInControl ? L10n.Format("ControlAppOff0", OemSoftware) : OemSoftware;
+
+        /// <summary>
+        /// A text saying the maker's software is in control (<paramref name="key"/>, written for Armoury Crate), or that it is
+        /// switched off when it is (<see cref="NothingInControl"/>). For places that can't change it themselves.
+        /// </summary>
+        internal static string OemInControlText(string key) =>
+            NothingInControl ? L10n.Format("NothingInControlInSettings0", OemSoftware) : Oem(L10n.Get(key));
+
         /// <summary>Scarlett's power texts name Armoury Crate; they name the software that has this device instead (or <paramref name="name"/>).</summary>
         public static string Oem(string text, string? name = null) => (name ?? OemSoftware) is var software && software != "Armoury Crate" ? text.Replace("Armoury Crate", software) : text;
 
@@ -494,7 +508,8 @@ namespace Scarlett.Services.Power
             bool renew = scarlett && HelperNeedsRenewal;
             // Taken by an older version and chosen again: go ahead, for the task that gives the device back (MakerReturnScripts).
             if (scarlett && again && MakerReturn.TaskMissing) force = true;
-            if (HelperRenewal.NothingToDo(force, scarlett, ScarlettControl, owner.Id == target, othersToTurnOff, renew)) return (null, true, null);
+            // The maker's software chosen while it is switched off: go ahead and turn it on, though it has the device in name.
+            if (HelperRenewal.NothingToDo(force, scarlett, ScarlettControl, owner.Id == target, othersToTurnOff, renew, targetOff: owner.Maker && owner.Off)) return (null, true, null);
             // Taking over would switch the other software off with nothing in its place. Handing back is always allowed.
             if (scarlett && !Supported) return (null, false, $"[Power] not taking control: {UnavailableReason}");
             ControlAppState into = default;
@@ -540,7 +555,7 @@ namespace Scarlett.Services.Power
             bool renews = scarlett && HelperNeedsRenewal;
             DebugLogger.Log($"[Power] handing control from {(ScarlettControl ? "Scarlett" : owner.Name)} to {(scarlett ? "Scarlett" : into.Name)}{(renews ? ", which renews its helper" : "")}");
             steps.Reach(ControlSwitchStep.Approve);
-            bool givesButtons = makerOn && SettingsStore.Data.ArmouryCrateHasButtons && GameControllerMapping.HardwareRemappingAvailable;
+            bool givesButtons = makerOn && SettingsStore.Data.ArmouryCrateHasButtons && GameControllerMapping.BackButtonsMappable;
             bool wasInFront = _launcherInFront;
             void OnStep(string marker)
             {
@@ -614,7 +629,7 @@ namespace Scarlett.Services.Power
         {
             if (_gameDispatcher is not { } ui) return;
             string mode = controls switch { true => "written", false => "not written", _ => "left alone" };
-            Action? again = makerOn && GameControllerMapping.HardwareRemappingAvailable
+            Action? again = makerOn && GameControllerMapping.BackButtonsMappable
                 ? () => { if (!MakerHasButtons && !ThirdPartyHasButtons) _ = ResetAllyControlsAsync($"{OemSoftware} has started"); } : null;
             ui.TryEnqueue(() => AfterSwitch.Watch(ui, what, wasInFront, mode, again));
         }
@@ -649,7 +664,7 @@ namespace Scarlett.Services.Power
         /// stay the way it left them (in mouse mode when no game was in front, perhaps with its own button mapping). Make
         /// them a gamepad again and write Scarlett's mapping, where it writes one. Logs one line, saying
         /// <paramref name="why"/>. Whether the controller took the mode, or null when it was left alone: in first-run setup,
-        /// and where Scarlett writes no mapping (the X20), since a mode change may cost the player theirs. There
+        /// and on the X20, where Scarlett writes M1 and M2 at most, since a mode change may cost the player their mapping. There
         /// <see cref="MouseMode"/> sets it when the controls are stuck. <paramref name="lights"/>: an app that sets the
         /// lights too was there, so they are written again even so.
         /// </summary>
@@ -663,8 +678,10 @@ namespace Scarlett.Services.Power
             }
             if (!GameControllerMapping.HardwareRemappingAvailable)
             {
-                DebugLogger.Log($"[Power] {why}: Scarlett writes no button mapping here, so the controls are left as they are unless they are stuck as a mouse");
+                bool backs = GameControllerMapping.X20BackButtonsOn;
+                DebugLogger.Log($"[Power] {why}: Scarlett writes {(backs ? "only M1 and M2" : "no button mapping")} here, so the controls are left as they are unless they are stuck as a mouse");
                 if (lights) _gameDispatcher?.TryEnqueue(GameControllerMapping.Rewrite);
+                else if (backs) _gameDispatcher?.TryEnqueue(GameControllerMapping.RewriteX20BackButtons);
                 return null;
             }
             bool ok = false;
@@ -782,7 +799,7 @@ namespace Scarlett.Services.Power
             try
             {
                 if (ScarlettControl) return false;
-                bool givesButtons = SettingsStore.Data.ArmouryCrateHasButtons && GameControllerMapping.HardwareRemappingAvailable;
+                bool givesButtons = SettingsStore.Data.ArmouryCrateHasButtons && GameControllerMapping.BackButtonsMappable;
                 bool wasInFront = _launcherInFront;
                 void OnStep(string marker)
                 {
@@ -920,29 +937,26 @@ namespace Scarlett.Services.Power
 
         private static string PresetName(string name) => name switch { "Silent" => L10n.Get("Silent"), "Performance" => L10n.Get("Performance"), "Turbo" => L10n.Get("Turbo"), _ => name };
 
-        /// <summary>"Armoury Crate", "Silent · 13 W", "21 W"… (in Armoury Crate mode: just the mode name).</summary>
+        /// <summary>"Not set", "Silent · 13 W", "21 W"…: a limit Scarlett writes. While another app has control none is written, so none is shown.</summary>
         /// <param name="source">The power source the limit is for: a level can have other watts plugged in. Null: either.</param>
         public static string Describe(int watts, PowerSource? source = null)
         {
-            if (watts <= 0) return ScarlettControl ? L10n.Get("NotSet") : "Don't change";
-            if (!ScarlettControl) return ModeFor(watts);
+            if (watts <= 0) return L10n.Get("NotSet");
             // A device with power levels of its own names them by Scarlett's levels: its maker's modes aren't what they are.
             if (LevelWatts.Device != null) return (LevelWatts.LevelAt(watts, source ?? PowerSource.Battery) ?? LevelWatts.LevelAt(watts, source ?? PowerSource.Plugged)) is { } level ? $"{L10n.Get(LevelWatts.NameKey(level))} · {watts} W" : $"{watts} W";
             foreach (var (name, w) in Presets) if (w == watts) return $"{PresetName(name)} · {w} W";
             return $"{watts} W";
         }
 
-        /// <summary>Step through 0 (not set), then this model's range (<see cref="MinWatts"/>…<see cref="MaxWatts"/>) — or, in Armoury Crate mode, its modes (Silent / Performance / Turbo).</summary>
-        public static int Step(int watts, int dir)
-        {
-            if (!ScarlettControl)
-            {
-                int[] modes = Presets.Select(preset => preset.Watts).Prepend(0).ToArray();
-                int i = Array.FindLastIndex(modes, m => m <= Math.Max(0, watts));
-                return modes[Math.Clamp(i + dir, 0, modes.Length - 1)];
-            }
-            return PowerLimitRules.Step(watts, dir, MinWatts, MaxWatts);
-        }
+        /// <summary>Step through 0 (not set), then this model's range (<see cref="MinWatts"/>…<see cref="MaxWatts"/>).</summary>
+        public static int Step(int watts, int dir) => PowerLimitRules.Step(watts, dir, MinWatts, MaxWatts);
+
+        /// <summary>
+        /// Why a limit, or a way of choosing one, can't be set now, in words: another app controls performance, and Scarlett
+        /// writes nothing then. Null while Scarlett has control.
+        /// </summary>
+        internal static string? LimitsNotInUse() =>
+            ScarlettControl ? null : OemInControlText("ArmouryCrateControlSwitchScarlettPerformance2");
 
         /// <summary>Step a per-game value: -1 (use default) → 0 (Armoury Crate) → this model's range of watts.</summary>
         public static int StepGame(int watts, int dir) =>
@@ -1011,7 +1025,7 @@ namespace Scarlett.Services.Power
         /// <summary>"15 W · 25 W plugged in", "Default", …</summary>
         public static string Summary(Game g)
         {
-            if (!ScarlettControl) return OemSoftware;
+            if (!ScarlettControl) return OemSoftwareShown;
             int b = GameWatts(g, PowerSource.Battery), p = GameWatts(g, PowerSource.Plugged);
             if (b < 0 && p < 0) return L10n.Get("Default");
             string B(int w, PowerSource s) => w < 0 ? L10n.Get("Default").ToLowerInvariant() : Describe(w, s);
@@ -1282,12 +1296,26 @@ namespace Scarlett.Services.Power
         /// <summary>Power limits can boost on this device, so Stop boosting is offered. Not on one whose maker's limits aren't known. Any thread.</summary>
         internal static bool CanBoost => Backend?.CanBoost == true;
 
+        /// <summary>
+        /// Why Stop boosting can't be used now, as every place that has it says it, or null when it can. Null too without
+        /// power control, where nothing offers it.
+        /// </summary>
+        internal static string? StopBoostingBlocked()
+        {
+            if (!Supported) return null;
+            var why = StopBoostingAvailability.Why(Backend?.MayBoost == true, ScarlettControl, CanBoost, HelperNeedsRenewal);
+            // Nothing is in control while the maker's software is switched off.
+            if (why == StopBoostingBlock.OtherAppInControl && NothingInControl) return L10n.Get("NeedsScarlettPerformanceControl");
+            return StopBoostingAvailability.ReasonKey(why) is { } key ? L10n.Format(key, OemSoftware) : null;
+        }
+
         /// <summary>The maker's own software, whoever has the device now ("Armoury Crate", "Legion Space").</summary>
         internal static string MakersSoftware => Backend?.OemSoftware ?? "Armoury Crate";
 
         /// <summary>
         /// Stop boosting on or off: saved, and the limit in force written again at once (UI thread). Whoever changes it for
-        /// the player keeps it in the game preset too (GamePresets.Keep). Returns an error, or null.
+        /// the player keeps it in the game preset too (GamePresets.Keep), or changes the normal setting
+        /// (GamePresets.SetNormalStopBoosting). Returns an error, or null.
         /// </summary>
         internal static string? SetStopBoosting(bool stop)
         {
@@ -1350,12 +1378,13 @@ namespace Scarlett.Services.Power
         /// known about boosting (this power source, or no limit): nothing is said then.
         /// </summary>
         /// <param name="level">Dynamic or Battery life chose it: never a boost.</param>
-        internal static string? BoostLine(int watts, PowerSource source, bool level = false)
+        /// <param name="stopped">Stop boosting as it counts for this limit; null: as it is in force now.</param>
+        internal static string? BoostLine(int watts, PowerSource source, bool level = false, bool? stopped = null)
         {
             if (watts <= 0 || !ScarlettControl) return null;
             if (MakersLimits(source) == null)
                 return !level && source == Source && source == _appliedSource && watts == _applied && Backend?.InUnmeasuredMode == true ? L10n.Get("LenovosOwnMode") : null;
-            var limits = LimitsFor(watts, source, stopped: level || SettingsStore.Data.StopBoosting);
+            var limits = LimitsFor(watts, source, stopped: level || (stopped ?? SettingsStore.Data.StopBoosting));
             return limits.Boosts ? L10n.Format("BoostsUpTo0", limits.Fast) : L10n.Get("NoBoost");
         }
 
@@ -1471,7 +1500,9 @@ namespace Scarlett.Services.Power
                 // A move inside a way is DynamicPowerControl's to log, and nothing else changes for those listening.
                 if (!move)
                 {
-                    DebugLogger.Log($"[Power] {(ProfileGame?.Name ?? "default")} {SourceName(source)}: {Describe(target, source)}{(limits.Boosts ? $", boosting ({limits} W)" : "")}{(raised ? ", raised while it starts" : "")}{(dynamic ? " (set by " + PowerWays.Id(DynamicPowerControl.Way(ProfileGame, source)) + ")" : "")}");
+                    string boost = PowerBoost.Said(limits, backend.InUnmeasuredMode, SettingsStore.Data.StopBoosting,
+                        chosen: dynamic || idle || _overrideWatts != null, known: MakersLimits(source) != null);
+                    DebugLogger.Log($"[Power] {(ProfileGame?.Name ?? "default")} {SourceName(source)}: {Describe(target, source)}{boost}{(raised ? ", raised while it starts" : "")}{(dynamic ? " (set by " + PowerWays.Id(DynamicPowerControl.Way(ProfileGame, source)) + ")" : "")}");
                     Changed?.Invoke();
                 }
             }

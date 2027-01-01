@@ -39,7 +39,7 @@ namespace Scarlett.Surfaces
         /// <summary>Whose limits the table holds: Scarlett's own where the maker publishes none.</summary>
         private static string Whose(BoostTable table) => table.Basis == LimitBasis.Scarlett ? "Scarlett" : PowerService.MakersSoftware;
 
-        private static string? BoostLimitsUnused() => SettingsStore.Data.StopBoosting ? L10n.Get("BoostLimitsUnused") : null;
+        private static string? BoostLimitsUnused() => GamePresets.NormalStopBoosting ? L10n.Get("BoostLimitsUnused") : null;
 
         private void OpenBoostLimitsPage()
         {

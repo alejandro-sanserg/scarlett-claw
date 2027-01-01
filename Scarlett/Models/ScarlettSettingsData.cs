@@ -153,6 +153,12 @@ namespace Scarlett.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool ArmouryCrateHasButtons { get; set; }
+        /// <summary>ROG Xbox Ally X20: M1 and M2 are set in Scarlett (Devices.AllyRemapping; Experimental channel). Off until the player turns it on.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool X20BackButtons { get; set; }
+        /// <summary>The X20's controller has Scarlett's M1 and M2, also over a restart: they are to be given back once the option is off.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool X20BackButtonsWritten { get; set; }
         /// <summary>The Ally's stick lighting (AllyLighting). Null until the user changes it: Scarlett leaves the lights alone till then.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public StickLighting? StickLighting { get; set; }
@@ -338,6 +344,16 @@ namespace Scarlett.Models
         public List<DriverInstallRecord> DriversAwaitingRestart { get; set; } = new();
         /// <summary>Drivers whose installer finished and left the earlier driver running (DriverPackage.Key): not downloaded again by themselves; the latest 20.</summary>
         public List<string> DriversWithoutEffect { get; set; } = new();
+        /// <summary>When Settings → Updates and about → Windows updates last asked Windows Update (UTC); once a day by itself.</summary>
+        public System.DateTime? WindowsUpdatesCheckedAt { get; set; }
+        /// <summary>Windows updates already announced with a toast (their IDs), so each is mentioned once; the latest 50.</summary>
+        public List<string> WindowsUpdatesAnnounced { get; set; } = new();
+        /// <summary>Windows updates installed from Scarlett that a restart finishes: looked at again after it.</summary>
+        public List<WindowsUpdateRecord> WindowsUpdatesAwaitingRestart { get; set; } = new();
+        /// <summary>How often a Windows update failed, by its ID: from the second time on it is left to Windows Settings.</summary>
+        public Dictionary<string, int> WindowsUpdateFailures { get; set; } = new();
+        /// <summary>When Scarlett last asked about the restart Windows' updates wait for (UTC); null once none is waiting.</summary>
+        public System.DateTime? WindowsRestartAskedAt { get; set; }
         /// <summary>A repair of the graphics driver that was started: taken up by the next Scarlett when this one closes meanwhile.</summary>
         public DriverRepairRecord? DriverRepair { get; set; }
         /// <summary>The catalog's SHA-256 of installers that came with another hash or signer: not downloaded ahead again.</summary>
@@ -383,7 +399,7 @@ namespace Scarlett.Models
         public List<string> PreloadLeftOut { get; set; } = new();
         /// <summary>Launchers that opened a window when they were preloaded: left alone until the player opened them, by id.</summary>
         public List<string> PreloadNeedsYou { get; set; } = new();
-        /// <summary>Streaming from an Xbox or Xbox Cloud Gaming (ExperimentalFeature.Streaming): what is on, and the route each title was last streamed with.</summary>
+        /// <summary>Streaming from an Xbox or Xbox Cloud Gaming: what is on, and the route each title was last streamed with.</summary>
         public Scarlett.Services.Streaming.StreamingSettings Streaming { get; set; } = new();
         /// <summary>Battery charge limit (%) set from the Command Center widget.</summary>
         public int? ChargeLimit { get; set; }
@@ -470,6 +486,13 @@ namespace Scarlett.Models
         public Dictionary<string, int> GameFrameLimit { get; set; } = new();
         /// <summary>Each game's own settings (Game preset), by game key: on or off, kept either way.</summary>
         public Dictionary<string, GamePreset> GamePresets { get; set; } = new();
+        /// <summary>
+        /// The Stop boosting saved in <see cref="GamePresets"/> is the player's own choice for the game. Not in settings from
+        /// 0.2.9 to 0.2.9.2, whose presets held a copy of the normal one: sorted once as Scarlett starts
+        /// (Services.GamePresets.SortCopiedStopBoosting).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool GamePresetStopBoostingSorted { get; set; }
         /// <summary>
         /// The game whose preset is in force now, by key, and the normal settings it replaced: put back when the game
         /// leaves, also after Scarlett closed while the preset was in force. Null while none is.
@@ -692,7 +715,7 @@ namespace Scarlett.Models
         public string? FanMode { get; set; }
         /// <summary>
         /// The player's fan curve on a ROG Ally: the fans' speed in percent at each of Services.Power.FanCurve's temperatures. Null:
-        /// the device's own, until one is changed. Does nothing on Stable (ExperimentalFeature.FanCurve).
+        /// the device's own, until one is changed.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<int>? FanCurve { get; set; }
@@ -710,10 +733,22 @@ namespace Scarlett.Models
         public bool HideHomeGameLogos { get; set; }
         /// <summary>A on a closed game, on Home and in the Library, starts it; off, it opens the game's page (GamePress).</summary>
         public bool StartGamesWithA { get; set; }
-        /// <summary>How the Library sorts its games (a LibrarySort by name: "Recent", "Alphabetical", "MostPlayed").</summary>
+
+        /// <summary>How often Home has said that the game keeps starting and X cancels it: the first three times.</summary>
+        public int KeepsStartingTold { get; set; }
+        /// <summary>How long a game's last starts took from Play to its window, in seconds, the newest last: up to three, by game key (LoadingTime).</summary>
+        public Dictionary<string, List<int>> LastStarts { get; set; } = new();
+        /// <summary>How the Library sorts its games (a LibrarySort by name: "Recent", "Alphabetical", "MostPlayed", "DateAdded").</summary>
         public string LibrarySort { get; set; } = "Recent";
         /// <summary>Show emulated games as ordinary covers instead of their platform's cartridge or case.</summary>
         public bool HideEmulatedCartridges { get; set; }
+        /// <summary>Library → Emulated opens with a tile for each system instead of one list of every game.</summary>
+        public bool EmulatedBySystem { get; set; }
+        /// <summary>
+        /// List games someone in your Steam Family shares before they are installed (<see cref="StoreItem.FamilyShared"/>).
+        /// What it is until the player chooses is this line's.
+        /// </summary>
+        public bool ShowSteamFamilyGames { get; set; } = false;
         /// <summary>Emulators you added yourself (Add emulated games → Add another emulator).</summary>
         public List<CustomEmulator>? CustomEmulators { get; set; }
         public bool MinimalHomeUi { get; set; }

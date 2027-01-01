@@ -186,7 +186,8 @@ namespace Scarlett.Services
         /// Takes a few milliseconds. Returns false if the controller wasn't found or refused part of it.
         /// </summary>
         /// <param name="tries">How often a controller that isn't there or not ready is asked, a third of a second apart.</param>
-        public static bool GiveBack(Func<bool> wanted, ChipFeel? feel, int tries = 1)
+        /// <param name="backButtonsOnly">An X20: only M1 and M2 were ever Scarlett's, so only they are given back.</param>
+        public static bool GiveBack(Func<bool> wanted, ChipFeel? feel, int tries = 1, bool backButtonsOnly = false)
         {
             lock (_lock)
             {
@@ -203,6 +204,7 @@ namespace Scarlett.Services
                 _leftToMaker = true;
                 // Switched back in this very moment: the setter may have run before the line above, which must not undo it.
                 if (!wanted()) { _leftToMaker = false; return true; }
+                if (backButtonsOnly) return X20Backs.GiveBack(tries, () => _leftToMaker);
                 _written.Clear(); _writtenTriggers = null; ForgetFeel(); _modeSet = false;
                 var h = OpenConfig();
                 bool ready = h != null && Ready(h);
@@ -277,23 +279,18 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The built-in gamepad is missing from Windows although the chip is there: something switched it off and never
-        /// back on (a switch that failed halfway, a crash). Only judged on the Ally X and the Xbox Allys, whose gamepad
-        /// is an interface of the same USB device as the chip.
+        /// back on (a switch that failed halfway, a crash). On the original Ally only judged after a switch-off of
+        /// Scarlett's or a wake (<see cref="AllyOwnGamepad"/>).
         /// </summary>
         public static bool LeftOff()
         {
-            lock (_lock)
-            {
-                bool chip = false, gamepad = false;
-                foreach (var path in DevicePaths())
-                {
-                    if (!path.Contains("vid_0b05&pid_1b4c", StringComparison.OrdinalIgnoreCase)) continue;
-                    chip = true;
-                    if (path.Contains("&ig_", StringComparison.OrdinalIgnoreCase)) gamepad = true;
-                }
-                return chip && !gamepad;
-            }
+            lock (_lock) return OwnGamepad.Missing(DevicePaths());
         }
+
+        private static readonly AllyOwnGamepad OwnGamepad = new(Xbox360Pads.BuiltInPresent);
+
+        /// <summary>The device woke (any thread, returns at once): the original Ally's gamepad is to come back.</summary>
+        internal static void Woke() => OwnGamepad.Woke();
 
         /// <summary>The Ally's controller chip is on the bus, whatever its gamepad does. Takes a few milliseconds.</summary>
         public static bool ChipThere()
@@ -302,14 +299,12 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// Windows has the built-in gamepad (its XInput HID collection, IG_ in the path) on the Ally's controller. False
+        /// Windows has the Ally's built-in gamepad (<see cref="AllyOwnGamepad"/>: where it is on each model). False
         /// while it is switched off, by the chip or in Windows (<see cref="GamepadRestart"/>). Takes a few milliseconds.
         /// </summary>
         public static bool GamepadPresent()
         {
-            lock (_lock)
-                return DevicePaths().Any(p => p.Contains("&ig_", StringComparison.OrdinalIgnoreCase)
-                    && (p.Contains("vid_0b05&pid_1b4c", StringComparison.OrdinalIgnoreCase) || p.Contains("vid_0b05&pid_1abe", StringComparison.OrdinalIgnoreCase)));
+            lock (_lock) return OwnGamepad.Present(DevicePaths());
         }
 
         /// <summary>
@@ -323,6 +318,7 @@ namespace Scarlett.Services
             LetGoOfLights();
             using var h = OpenConfig();
             if (h == null) return null;
+            OwnGamepad.SwitchingOff(DevicePaths());
             if (HidD_SetFeature(h, AllyChipReports.Switch(off: true), ReportLength)) return true;
             DebugLogger.Log($"[Ally] disconnecting the controller failed: {Marshal.GetLastWin32Error()}");
             return false;
@@ -631,7 +627,12 @@ namespace Scarlett.Services
             return null;
         }
 
-        private static IEnumerable<string> DevicePaths()
+        /// <summary>The controller's collections. 1B4C: Ally X and the Xbox Allys; 1ABE: the original ROG Ally. The collection is checked in OpenConfig.</summary>
+        private static IEnumerable<string> DevicePaths() => HidPaths().Where(path =>
+            path.Contains("vid_0b05&pid_1b4c", StringComparison.OrdinalIgnoreCase) || path.Contains("vid_0b05&pid_1abe", StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>Every HID collection Windows has.</summary>
+        private static IEnumerable<string> HidPaths()
         {
             HidD_GetHidGuid(out var guid);
             var set = SetupDiGetClassDevs(ref guid, null, IntPtr.Zero, 0x12);
@@ -652,9 +653,7 @@ namespace Scarlett.Services
                             path = Marshal.PtrToStringUni(buf + 4);
                     }
                     finally { Marshal.FreeHGlobal(buf); }
-                    // 1B4C: Ally X and the Xbox Allys; 1ABE: the original ROG Ally. The collection is checked in OpenConfig.
-                    if (path != null && (path.Contains("vid_0b05&pid_1b4c", StringComparison.OrdinalIgnoreCase)
-                                         || path.Contains("vid_0b05&pid_1abe", StringComparison.OrdinalIgnoreCase))) yield return path;
+                    if (path != null) yield return path;
                 }
             }
             finally { SetupDiDestroyDeviceInfoList(set); }

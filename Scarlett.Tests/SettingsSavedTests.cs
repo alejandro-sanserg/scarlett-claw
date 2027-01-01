@@ -76,6 +76,7 @@ namespace Scarlett.Tests
             ["PowerButtonLight"] = null, ["LegionController"] = null, ["DefaultFrameLimit"] = null, ["ChargeLimit"] = null,
             ["DeviceButtons"] = null, ["PowerLevelOf"] = null, ["CommandCenterTiles"] = null, ["QuickTabOrder"] = null,
             ["SecondaryHidesOwnPress"] = true, ["BuiltInControlsOffForOtherController"] = true,
+            ["X20BackButtons"] = false, ["X20BackButtonsWritten"] = false,
             ["Clock24h"] = false, ["UpdateNotify"] = true, ["AutoUpdate"] = false, ["UpdateChannel"] = null, ["AutomaticGameUpdates"] = false,
             ["Sounds"] = true, ["RecentCount"] = 10, ["LaunchBoxMetadataEnabled"] = false, ["LaunchGogViaGalaxy"] = false,
             ["SaveBackups"] = false, ["SaveBackupFolder"] = null, ["SaveBackupCopies"] = 5, ["XboxStoreTool"] = false,
@@ -85,7 +86,7 @@ namespace Scarlett.Tests
             ["OverlayStyle"] = "off", ["OverlayPos"] = "top-right", ["OverlaySize"] = "M", ["OverlayOnlyInGames"] = true,
             ["InGameMenu"] = true, ["InGameMenuPause"] = true, ["GameMenuLayout"] = "top", ["QuickAccessReplacesGameBar"] = false, ["QuickAccessOpensLastTab"] = false,
             ["XboxButtonMenu"] = false, ["HomeQuickResume"] = "row", ["HomeTileStyle"] = "square", ["HideHomeGameLogos"] = false,
-            ["StartGamesWithA"] = false, ["HideEmulatedCartridges"] = false, ["MinimalHomeUi"] = false,
+            ["StartGamesWithA"] = false, ["HideEmulatedCartridges"] = false, ["EmulatedBySystem"] = false, ["ShowSteamFamilyGames"] = false, ["MinimalHomeUi"] = false,
             ["QuickResumeClips"] = true, ["QuickResumeClipsWhere"] = "both", ["QuickResumeClipOffset"] = 10, ["QuickResumeFrameHero"] = false,
         };
 

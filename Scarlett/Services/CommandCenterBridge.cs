@@ -219,6 +219,10 @@ namespace Scarlett.Services
             }
             switch (type)
             {
+                // Not saved while another app has control: it would do nothing, and look as if it did.
+                case "watts" or "dynFps" or "batteryLeft" when PowerService.Supported && PowerService.LimitsNotInUse() is { } notInUse:
+                    _lastError = notInUse;
+                    break;
                 case "watts":
                 {
                     if (!PowerService.Supported) break;
@@ -253,7 +257,7 @@ namespace Scarlett.Services
                     var profile = ProfileGame(c);
                     QuickLaunch.End(QuickLaunch.ByPlayer);
                     if (DynamicPowerControl.SetWay(profile, src, PowerWays.Parse((string?)c["way"])) is string why)
-                        _lastError = PowerService.Oem(L10n.Get(why));
+                        _lastError = why == "ArmouryCrateControlSwitchScarlettPerformance2" ? PowerService.OemInControlText(why) : PowerService.Oem(L10n.Get(why));
                     else PowerChosen(profile, src);
                     break;
                 }
@@ -319,8 +323,11 @@ namespace Scarlett.Services
                     if (PowerService.Supported && _lastError == null) Keep(PresetPart.CpuBoost, c);
                     break;
                 case "stopBoosting": // the power limits without their boost; not CPU boost ("boost")
-                    if (PowerService.Supported) _lastError = PowerService.SetStopBoosting((bool?)c["on"] ?? false);
-                    if (PowerService.Supported && _lastError == null) Keep(PresetPart.StopBoosting, c);
+                    if (!PowerService.Supported) break;
+                    // "scope": "default" (Settings, the menu over Home) is the normal setting; a preset with its own keeps it.
+                    if ((string?)c["scope"] == "default") { _lastError = GamePresets.SetNormalStopBoosting((bool?)c["on"] ?? false); break; }
+                    _lastError = PowerService.SetStopBoosting((bool?)c["on"] ?? false);
+                    if (_lastError == null) Keep(PresetPart.StopBoosting, c);
                     break;
                 // Windows' own settings, whoever controls performance; for the power source in use unless "src" names one.
                 case "winMode" or "epp" when !WindowsPower.Offered: // sent by a widget that hasn't seen the channel change yet
@@ -862,6 +869,7 @@ namespace Scarlett.Services
                         // Game presets are put in force here (GamePresets.InForceHere): also on a PC without power control.
                         ["presets"] = GamePresets.InForceHere,
                         ["owner"] = control.Owner.Name, // what has the device when Scarlett doesn't
+                        ["ownerOff"] = PowerService.NothingInControl, // ... in name only: it is switched off
                         // The other control apps that run (beside the one in control, or under Scarlett control).
                         ["also"] = new JsonArray(control.AlsoRunning.Select(app => (JsonNode)JsonValue.Create(app.Name)!).ToArray()),
                         ["supported"] = PowerService.Supported,
@@ -895,6 +903,9 @@ namespace Scarlett.Services
                             ["vol"] = (int)Math.Round((Audio.GetVolume() ?? 0) * 100), ["mute"] = Audio.GetMute() ?? false,
                             ["charge"] = PowerService.Supported ? _chargeLimit : null, ["boost"] = PowerService.Supported ? CpuBoost.Get() : null,
                             ["stopBoosting"] = PowerService.Supported && PowerService.CanBoost ? SettingsStore.Data.StopBoosting : null,
+                            // The normal one, for the menu over Home (a preset in force may have its own), and why it can't be used, in words.
+                            ["stopBoostingNormal"] = PowerService.Supported && PowerService.CanBoost ? GamePresets.NormalStopBoosting : null,
+                            ["stopBoostingWhy"] = PowerService.StopBoostingBlocked(),
                             // Windows' power mode and its EPP (none without integrated graphics), for the power source in use.
                             // None of it on Stable, where it isn't read either.
                             ["winMode"] = WindowsPower.Offered ? WindowsPower.Mode(PowerService.Source) : null,

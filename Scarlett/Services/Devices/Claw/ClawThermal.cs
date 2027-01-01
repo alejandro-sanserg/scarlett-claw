@@ -13,8 +13,8 @@ namespace Scarlett.Services.Devices
         /// <summary>What the helper follows is the player's own curve.</summary>
         private static volatile bool _ownCurve;
 
-        /// <summary>The player's own curve can be chosen (ExperimentalFeature.FanCurve). Off, a saved Custom counts as Automatic.</summary>
-        private static bool CurveOffered => ExperimentalFeatures.IsOn(ExperimentalFeature.FanCurve);
+        /// <summary>The player's own curve can be chosen, on both update channels as on the Allys.</summary>
+        private static bool CurveOffered => true;
         private static string Chosen => ClawFans.Normalize(SettingsStore.Data.FanMode, CurveOffered);
         private static int[] SpeedsNow => ClawFans.Of(SettingsStore.Data.FanCurve);
 
@@ -79,7 +79,7 @@ namespace Scarlett.Services.Devices
             Write();
         }
 
-        /// <summary>With the next limits, as on the Allys: the player's own curve goes once it is no longer offered (the Stable channel).</summary>
+        /// <summary>With the next limits, as on the Allys: the player's own curve goes once it is no longer chosen.</summary>
         internal static void TakeCurveOff()
         {
             if (_ownCurve && Chosen != ClawFans.Custom) Write();

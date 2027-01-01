@@ -23,7 +23,7 @@ namespace ScarlettWidget
     /// watts (Manual). Then quick tiles two across: the CPU / GPU balance, Brightness and Volume (A holds them, Left /
     /// Right change them), and tiles that change on A: Windows' own power mode, overlay style, RSR, FSR 4.1, AFMF, the
     /// frame rate limit, Game preset and desktop controls for the app behind Game Bar. The Menu button opens a tile's options. More settings, under the tiles,
-    /// opens the rarer ones as a list (display, cooling, CPU boost, Lossless Scaling, stick lighting, charge limit and a
+    /// opens the rarer ones as a list (display, cooling, Stop boosting, CPU boost, Lossless Scaling, stick lighting, charge limit and a
     /// few Windows tools). Battery and the button hints run along the foot.
     /// Values come from Scarlett every second (state.json); changes go back as commands.
     /// </summary>
@@ -594,6 +594,12 @@ namespace ScarlettWidget
         /// <summary>Whether CPU boost is on, preferring a change just made here.</summary>
         private bool Boost(JsonObject s) => Pending("boost") as bool? ?? s?.Obj("sys")?.Bool("boost") == true;
 
+        /// <summary>Whether Stop boosting is on (the power limits without the boost above them; not CPU boost), preferring a change just made here.</summary>
+        private bool StopBoosting(JsonObject s) => Pending("stopBoosting") as bool? ?? s?.Obj("sys")?.Bool("stopBoosting") == true;
+
+        /// <summary>Why Stop boosting can't be used, in Scarlett's words and language; null when it can, or with a Scarlett that doesn't say.</summary>
+        private static string StopBoostingWhy(JsonObject s) => s?.Obj("sys")?.Str("stopBoostingWhy");
+
         /// <summary>Fan mode in More settings: Automatic → Silent → Balanced → Turbo, wrapping round either way.</summary>
         private void StepFanMode(int dir)
         {
@@ -661,6 +667,14 @@ namespace ScarlettWidget
         {
             Hold("boost", on);
             Bridge.Send(Bridge.Cmd("boost").With("on", on));
+            Apply(_state);
+            if (_sheet != null) FillSheet();
+        }
+
+        private void SetStopBoosting(bool on)
+        {
+            Hold("stopBoosting", on);
+            Bridge.Send(Bridge.Cmd("stopBoosting").With("on", on));
             Apply(_state);
             if (_sheet != null) FillSheet();
         }
@@ -1401,6 +1415,9 @@ namespace ScarlettWidget
             return string.IsNullOrEmpty(owner) ? "Armoury Crate" : owner; // an older Scarlett doesn't say
         }
 
+        /// <summary>That app is switched off, so nothing controls performance; an older Scarlett doesn't say.</summary>
+        private static bool OwnerOff(JsonObject s) => s?.Bool("scarlett") != true && s?.Bool("ownerOff") == true;
+
         private double Fraction(int watts) => (watts - MinWatts) / (double)(MaxWatts - MinWatts);
 
         /// <summary>
@@ -1538,7 +1555,8 @@ namespace ScarlettWidget
                 marks.Visibility = limit.Visibility = ours ? Visibility.Visible : Visibility.Collapsed;
                 note.Text = ours
                     ? (also.Length > 0 ? also + " " + (others.Count == 1 ? Loc.T("It can change what Scarlett sets.") : Loc.T("They can change what Scarlett sets.")) : "")
-                    : Loc.T("In control of performance. A lets Scarlett control it instead.") + (also.Length > 0 ? " " + also : "");
+                    : Loc.T(OwnerOff(st) ? "Switched off, so nothing controls performance. A shows what you can do."
+                        : "In control of performance. A lets Scarlett control it instead.") + (also.Length > 0 ? " " + also : "");
                 note.Visibility = note.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
                 string lit = ours && way == null ? EditMode(st) : null;
                 for (int i = 0; i < QuickModes.Length; i++) markEls[i].Background = QuickModes[i] == lit ? Accent : Mark;
@@ -1645,6 +1663,19 @@ namespace ScarlettWidget
             list.Children.Add(b);
         }
 
+        /// <summary>A setting that can't be used now: greyed out, with the reason under its name (already in the player's language).</summary>
+        private static void MoreUnavailable(StackPanel list, string label, string why)
+        {
+            var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+            text.Children.Add(RowName(label));
+            text.Children.Add(new TextBlock { Text = why, FontSize = TypeRamp.BodySmall, TextWrapping = TextWrapping.WrapWholeWords });
+            list.Children.Add(new Border
+            {
+                MinHeight = RowHeight, Padding = new Thickness(12, 8, 12, 8), CornerRadius = new CornerRadius(Shape.RadiusLarge),
+                Background = ChipBack, Opacity = 0.5, Child = text,
+            });
+        }
+
         /// <summary>An action in the More settings sheet (Keyboard, Screenshot, Task Manager): icon, name, and A to run it.</summary>
         private void MoreAction(StackPanel list, string glyph, string label, string action)
         {
@@ -1676,11 +1707,15 @@ namespace ScarlettWidget
                 MoreSetting(list, "Resolution", s => CurrentResolution(s)?.H is int h ? h + "p" : "—", CycleResolution, "display");
                 MoreSetting(list, "Refresh rate", s => s.Obj("disp")?.Bool("vrr") == true ? "VRR" : (s.Obj("disp")?.Int("hz") ?? 0) + " Hz", _ => ToggleRefresh(), "display");
             }
-            // Fan mode and CPU boost: Scarlett's only while it controls performance, each one choice for the device, not
-            // per game. Only where Scarlett reports them.
+            // Fan mode, Stop boosting and CPU boost: Scarlett's only while it controls performance. Only where Scarlett
+            // reports them (Stop boosting: where the power limits boost; elsewhere greyed out, with the reason).
             var sys = st.Obj("sys");
             if (CanSetModes(st) && sys?.Str("fanMode") != null)
                 MoreSetting(list, "Fan mode", s => FanModeLabel(FanMode(s)), StepFanMode, "fan");
+            if (StopBoostingWhy(st) is string why)
+                MoreUnavailable(list, "Stop boosting", why);
+            else if (CanSetModes(st) && sys?.Bool("stopBoosting") != null)
+                MoreSetting(list, "Stop boosting", s => StopBoosting(s) ? "On" : "Off", _ => SetStopBoosting(!StopBoosting(_state)), "stopboost");
             if (CanSetModes(st) && sys?.Bool("boost") != null)
                 MoreSetting(list, "CPU boost", s => Boost(s) ? "On" : "Off", _ => SetBoost(!Boost(_state)), "boost");
             if (st.Obj("lossless") != null)
@@ -1707,6 +1742,7 @@ namespace ScarlettWidget
                 ("fps", "FPS"), ("framelimit", "Frame limit"), ("preset", "Game preset"), ("cpu", "CPU"), ("gpu", "GPU"), ("temp", "Temps"),
                 ("clock", "Clock speed"), ("power", "Power limit"), ("apu", "APU power"), ("draw", "Total draw"), ("ram", "RAM"),
                 ("vram", "Video memory"), ("bat", "Battery"), ("fan", "Fan"), ("frozen", "Frozen games"),
+                ("time", "Time"),
             };
         private string _overlayEdit; // which style's items the overlay sheet edits
 
@@ -1882,7 +1918,9 @@ namespace ScarlettWidget
                     if (CanSetModes(st)) { Sheet.Children.Add(Note("Scarlett controls performance.")); break; }
                     string owner = Owner(st);
                     var others = AlsoRunning(st);
-                    Sheet.Children.Add(Note(Loc.F("{0} is in control, so modes and game presets can't be set from here. Scarlett can take over power modes and game presets from it.", owner)
+                    bool off = OwnerOff(st);
+                    Sheet.Children.Add(Note(off ? Loc.F("{0} is switched off, so nothing controls performance. Turn it back on, or let Scarlett take over. Windows asks for admin permission.", owner)
+                        : Loc.F("{0} is in control, so modes and game presets can't be set from here. Scarlett can take over power modes and game presets from it.", owner)
                         + (others.Count > 0 ? " " + Loc.F("Also running: {0}.", string.Join(", ", others)) : "")));
                     var take = Wide(TakeControlName, () =>
                     {
@@ -1891,6 +1929,17 @@ namespace ScarlettWidget
                     });
                     AutomationProperties.SetName(take, Loc.T(TakeControlName));
                     Sheet.Children.Add(take);
+                    if (off)
+                    {
+                        string back = Loc.F("Turn {0} back on", owner);
+                        var turnOn = Wide(back, () =>
+                        {
+                            Bridge.Send(Bridge.Cmd("scarlettControl").With("on", false));
+                            CloseSheet(all: true);
+                        });
+                        AutomationProperties.SetName(turnOn, back);
+                        Sheet.Children.Add(turnOn);
+                    }
                     break;
                 }
                 case "overlay":
@@ -1975,6 +2024,14 @@ namespace ScarlettWidget
                     Sheet.Children.Add(Note(app.Length > 0 ? Loc.F("The controller works as a mouse and keyboard in {0}: the right stick moves the pointer, the left one scrolls. Hold Menu there to see the layout.", app) : Loc.T("The controller works as a mouse and keyboard: the right stick moves the pointer, the left one scrolls. Hold Menu there to see the layout.")));
                     bool on = DesktopOn(st);
                     Group(app.Length > 0 ? Loc.F("In {0}", app) : "Desktop controls", new[] { Chip("On", on, () => { if (!DesktopOn(_state)) ToggleDesktop(); }), Chip("Off", !on, () => { if (DesktopOn(_state)) ToggleDesktop(); }) });
+                    break;
+                }
+                case "stopboost":
+                {
+                    SheetHeader("\uE71A", "Stop boosting");
+                    Sheet.Children.Add(Note("For a short while the chip may use more than its power limit, as the device's own software lets it. Turn this on to keep it at the limit. CPU boost is a separate setting."));
+                    bool stopped = StopBoosting(st);
+                    Group("Stop boosting", new[] { Chip("On", stopped, () => SetStopBoosting(true)), Chip("Off", !stopped, () => SetStopBoosting(false)) });
                     break;
                 }
                 case "boost":
@@ -2314,6 +2371,8 @@ namespace ScarlettWidget
             ["Resolution"] = "Resolución",
             ["Refresh rate"] = "Frec. actualiz.",
             ["Fan mode"] = "Modo ventilador",
+            ["Stop boosting"] = "Sin picos de potencia",
+            ["For a short while the chip may use more than its power limit, as the device's own software lets it. Turn this on to keep it at the limit. CPU boost is a separate setting."] = "Durante un momento el chip puede usar más que su límite de energía, como permite el software del dispositivo. Actívalo para mantenerlo en el límite. El turbo de CPU es un ajuste aparte.",
             ["CPU boost"] = "Turbo de CPU",
             ["Windows power"] = "Energía Windows",
             ["CPU / GPU balance"] = "Balance CPU / GPU",
@@ -2353,6 +2412,10 @@ namespace ScarlettWidget
             ["RAM"] = "RAM",
             ["Battery"] = "Batería",
             ["Fan"] = "Ventilador",
+            ["Time"] = "Hora",
+            ["Switched off, so nothing controls performance. A shows what you can do."] = "Desactivado: nada controla el rendimiento. A muestra qué puedes hacer.",
+            ["{0} is switched off, so nothing controls performance. Turn it back on, or let Scarlett take over. Windows asks for admin permission."] = "{0} está desactivado, así que nada controla el rendimiento. Actívalo de nuevo o deja que lo controle Scarlett. Windows pide permiso de administrador.",
+            ["Turn {0} back on"] = "Volver a activar {0}",
             ["Scarlett controls performance."] = "Scarlett controla el rendimiento.",
             ["{0} is in control, so modes and game presets can't be set from here. Scarlett can take over power modes and game presets from it."] = "{0} tiene el control, así que aquí no se pueden cambiar los modos ni los preajustes de juego. Scarlett puede tomar de ahí el control de los modos de energía y los preajustes.",
             ["Performance overlay"] = "Superpos. rendimiento",

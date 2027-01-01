@@ -28,6 +28,36 @@ namespace Scarlett.Services.Power
         internal static bool Running => Parts.Running;
         internal static bool HelperInstalled => Parts.HelperInstalled;
 
+        /// <summary>Legion Space's service is disabled and stopped, whoever did that: nothing answers Legion L and R for it. False when that can't be read.</summary>
+        internal static bool ServiceOff()
+        {
+            try { return UnfinishedSwitch.OemSwitchedOff(ArmouryCrateServices.StatesOf(LegionScripts.Services)); }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Power] Legion Space check failed: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// The counterpart of <see cref="TakenBackReason"/>: Legion Space is off the way Scarlett's handoff leaves it, whatever
+        /// the setting says (<see cref="UnfinishedSwitch.LegionSpaceSwitchedOff"/>). The helper counts by its file, which every
+        /// user can read; whether its task is registered can't always be told. False when anything can't be read.
+        /// </summary>
+        internal static bool SwitchedOff()
+        {
+            try
+            {
+                return UnfinishedSwitch.LegionSpaceSwitchedOff(ArmouryCrateServices.StatesOf(LegionScripts.Services),
+                    helperLeft: Devices.LegionLink.InstalledHelperVersion() != null, running: Running);
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Power] Legion Space check failed: {ex.Message}");
+                return false;
+            }
+        }
+
         /// <param name="onStep">Gets each progress marker the handoff writes (see <see cref="ArmouryCrateServices.RunElevatedAsync"/>).
         /// The markers go around <see cref="LegionScripts.ChangeScript"/>: one before it for Legion Space, and one at the
         /// start of the Game Bar slot change it runs last.</param>

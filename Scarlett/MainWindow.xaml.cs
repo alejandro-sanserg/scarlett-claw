@@ -199,6 +199,7 @@ namespace Scarlett
             AmdSoftwareStart.Start(() => ShellPageControl.LaunchUnderWay);
             StartPreloading();
             DiscordPresence.Start(DispatcherQueue);
+            Services.Library.SteamCloudSaves.Start((text, kind) => DispatcherQueue.TryEnqueue(() => ShellPageControl.ShowShellToast(text, kind)));
             Services.SaveBackups.SaveBackupService.Start(DispatcherQueue, (text, kind) => ShellPageControl.ShowShellToast(text, kind));
             OnboardingPageControl.Completed += FinishOnboarding;
             UpdatePageControl.Completed += FinishUpdate;
@@ -343,7 +344,8 @@ namespace Scarlett
         /// restarted behind a running game was never activated, and when that game closed the foreground event came
         /// while nothing was in front, then the window got the foreground silently, so Home stayed half built (no art,
         /// no tiles, no clock) until something else brought Scarlett forward. It only reads who is in front: it never
-        /// takes the foreground. Stopped while Scarlett is in front.
+        /// takes the foreground, except from a launcher Scarlett started ahead (<see cref="PreloadLaunchers.LookAtFront"/>).
+        /// Stopped while Scarlett is in front.
         /// </summary>
         private DispatcherQueueTimer? _behindRecheck;
 
@@ -361,6 +363,7 @@ namespace Scarlett
                 _behindRecheck.Tick += (timer, _) =>
                 {
                     if (_shuttingDown) { timer.Stop(); return; }
+                    PreloadLaunchers.LookAtFront();
                     // Only a change is passed on: telling the shell "behind" again would lay its presentation out for nothing.
                     if (_launcherInFront || !GameSession.IsForeground(_hwnd)) return;
                     DebugLogger.Log("[Shell] in front: found by the re-check (no foreground event came)");
@@ -368,6 +371,22 @@ namespace Scarlett
                 };
             }
             if (!_behindRecheck.IsRunning) _behindRecheck.Start();
+        }
+
+        /// <summary>The first minute after Scarlett's start: the front, the keyboard focus and what the log says about them (AfterStart).</summary>
+        internal void WatchStart() => AfterStart.Watch(DispatcherQueue, FrontTaken, () => ShellPageControl.GiveMissingKeyboardFocus());
+
+        /// <summary>Why Scarlett doesn't ask for the front just now, whatever is in it; null when nothing speaks against it.</summary>
+        private string? FrontTaken()
+        {
+            if (_shuttingDown) return "Scarlett is closing";
+            if (_paceResetting || ForegroundMonitor.Holding) return "Scarlett's window is being restored";
+            if (DesktopMode.Active) return "desktop mode";
+            if (Services.Sleep.SleepCoordinator.Active) return "the device is going to sleep";
+            if (ShellPageControl.LaunchUnderWay) return "a game is starting";
+            if (PowerService.Playing) return "a game is running";
+            if (ShellPageControl.GameMenuOpen || ShellPageControl.QuickMenuOpen) return "Scarlett's menu is open";
+            return DesktopControlsService.WindowProcessId(LaunchMonitor.Foreground) == Environment.ProcessId ? "another of Scarlett's windows" : null;
         }
 
         /// <summary>
@@ -924,6 +943,7 @@ namespace Scarlett
             CommandCenterBridge.MenuRequested -= OnWidgetMenuRequested;
             _menuShortcut.Stop();
             UpdateXboxButton(); // stops watching it, and gives it back to Windows just below
+            AfterStart.Stop();
             _fullScreenCheck?.Stop();
             AppWindow.Changed -= OnAppWindowChanged;
             GamePresets.Changed -= OnPresetSwitched;

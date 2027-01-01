@@ -40,8 +40,8 @@ handheld to sleep with almost no battery drain, and change how it all looks with
 - **Library.** Browse installed games from Steam, Epic Games Store, Xbox / Microsoft Store (including Game Pass),
   and GOG. Add other games and apps manually, one at a time or a whole folder of games at once
   (**Add a game → Scan a folder for games**), or uninstall games from any of the four stores.
-  On the Experimental channel it also lists the games installed by Ubisoft Connect, the EA app, Battle.net and
-  RecompLauncher.
+  It also lists the games installed by Ubisoft Connect, the EA app, Battle.net and RecompLauncher, and starts them
+  through their launcher. Each has a switch under **Settings → Library**.
   A program that ended up among the games, or a game among the apps, moves with **≡ Options → Move to Apps** or
   **Move to Games**.
 - **Emulated games.** **Library → Emulated → Add emulated games** finds the emulators on the device (EmuDeck,
@@ -111,6 +111,21 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   Performance → Scarlett's frame limiter**) holds the limit in any window mode for 64-bit DirectX 10, 11 and 12 games.
   It leaves games with anti-cheat it recognises alone; one it doesn't recognise could refuse to start, kick you or ban
   your account, so turn the switch off if a game misbehaves.
+- **Games from your Xbox or the cloud.** A game on your own Xbox or in the Xbox Cloud Gaming catalog has **Stream** and
+  **Play on…** on its page. Xbox's own player opens full screen in a Microsoft Edge window; cloud games need a Game Pass plan
+  that has them. **Settings → Library → Streaming** turns either off. Tried on a Legion Go 2.
+- **VRR.** On handhelds with AMD graphics whose screen has it, **VRR** is one of the refresh rates, also in game presets. A
+  fixed rate turns it off until you choose it again. Tried in a game on a Legion Go 2.
+- **Your own fan curve (ROG Allys).** **Settings → Performance → Fan mode → Custom**, on models whose firmware has fan
+  curves, with a lowest speed from 60 °C. It stays in use after you close Scarlett. Not tried on a ROG Ally yet.
+- **Stick lights that match the screen (ROG Allys).** With **Settings → System → Lights → Match the screen in games**, the
+  lights take their colours from the picture in your library's games. Off until you turn it on. Not tried on a ROG Ally yet.
+- **Windows updates.** **Settings → Updates and about → Windows updates** lists what Windows Update offers and installs what
+  you choose, never by itself. When a restart is needed, Home asks at most once a day and Scarlett never restarts by itself.
+  Not tried with a real update yet.
+- **Faster starts.** **Settings → Performance → Quick launch** runs a ROG Ally or Legion Go at its Turbo level until a
+  game is up, for two minutes at most. **Settings → Library → Preload game launchers** starts Steam and other launchers
+  quietly after Scarlett, on the charger only; they use memory while they run. Both are off until you turn them on.
 - **When Scarlett is open.** **Game options → When Scarlett is open** sets what a game does while you're in Scarlett:
   freeze, press Esc so it pauses itself, or keep running. Not tried on a handheld yet.
 - **Lossless Scaling.** If you own [Lossless Scaling](https://store.steampowered.com/app/993090/Lossless_Scaling/),
@@ -344,6 +359,10 @@ that is not tried on such a device yet. Their own setups are planned for a futur
 | Menu / View | M / V |
 | Search | Ctrl + F |
 
+While a game starts, **B** goes to Home and the game keeps starting: on its tile, **A** brings the loading screen back and
+**X** cancels the start. **Y** shows the launcher at any moment; **Y** there brings the loading screen back. **☰** opens
+**Details**. Up to 0.2.9, **B** cancelled the start.
+
 In lists, **Page Up**, **Page Down**, **Home** and **End** move further at a time. On a handheld with a mouse or its trackpad, a first click
 chooses and a second one opens.
 
@@ -351,8 +370,9 @@ On first launch, setup walks through your device and who controls its power, col
 looks, optional pages, achievement pop-ups, Quick access or Game Bar, automatic updates, artwork, your accounts (Steam,
 Epic and Xbox) and emulated games. It only shows the pages that apply to your device. Then a short guided tour shows you
 around the launcher (hold B to skip it). Installed games appear automatically. Signing in to Steam adds the games you
-own, your friends and your activity, and signing in to Epic adds your owned games and friends. Xbox games use the account
-signed in to the Xbox app; a separate, optional Xbox sign-in in Scarlett adds Xbox friends and achievements.
+own, your friends and your activity (and, if you turn it on, the games your Steam Family shares with you), and signing in
+to Epic adds your owned games and friends. Xbox games use the account signed in to the Xbox app; a separate, optional Xbox sign-in in Scarlett
+adds Xbox friends and achievements.
 
 ### Update
 
@@ -377,14 +397,8 @@ release is out.
 From 0.2.9, the Experimental channel adds:
 
 - Windows' own power mode with a CPU / GPU balance
-- your own fan curve on the ROG Allys (after 0.2.9; not tried on one yet)
 - quicker gyro aiming as a mouse, and on the Legion Go 2 the choice of the controller whose gyro moves the right stick
   (after 0.2.9; not tried on a handheld yet)
-- playing the games on your own Xbox, or from Xbox Cloud Gaming, from a game's page (after 0.2.9; not tried with a
-  console yet)
-- installed games from Ubisoft Connect, the EA app and Battle.net in the library (after 0.2.9; not tried with the real
-  launchers yet)
-- games installed by RecompLauncher in the library (after 0.2.9; not tried with the real launcher yet)
 - a Steam account per game
 - Discord tiles in Quick access
 - showing the game you play on your Discord profile, if you say yes to it
@@ -401,11 +415,12 @@ From 0.2.9, the Experimental channel adds:
   handheld yet)
 - palm rejection on the Legion Go 2's trackpad, which only counts for now and is off until you turn it on (it was on by
   itself in 0.2.9 and 0.2.9.1)
-- Quick launch: more power while a game starts
-- Preload game launchers: Steam and others started quietly after Scarlett
 - games that update by themselves while you charge (off until you turn it on)
-- ROG Allys: stick lights that take their colours from the screen in games (after 0.2.9; off until you turn it on, not
-  tried on one yet)
+- the back buttons M1 and M2 of a ROG Xbox Ally X20 set in Scarlett (after 0.2.9.2; off until you turn it on, not tried on
+  one yet)
+- answers to some of Steam's questions on the loading screen (after 0.2.9.2; not tried with a real question yet)
+- RecompLauncher's own keys pressed for the controller (after 0.2.9.2; off until you turn it on, not tried with the real
+  launcher yet)
 - the mouse wheel as a button's secondary function; on the ROG Allys the triggers are then also kept from the game
   while the paddle is held
 - Enhanced sleep on other handhelds and laptops: **Sleep** in Scarlett's menus and **Sleep when idle** suspend your games
@@ -417,18 +432,35 @@ for a short while, based on Armoury Crate and Legion Space, with Stop boosting t
 maker's own watts: on the ROG Ally models Turbo is higher plugged in (30 or 35 W), except on the ROG Xbox Ally, whose
 levels are 6, 15 and 20 W.
 
+From 0.3, Quick launch, Preload game launchers, the installed games of Ubisoft Connect, the EA app, Battle.net and
+RecompLauncher, VRR, your own fan curve and stick lights that match the screen on the ROG Allys, games from your own Xbox or
+Xbox Cloud Gaming, Windows updates, and the new loading screen are on both channels too. Quick launch, Preload and the matching lights stay
+off until you turn them on.
+
 ### Uninstall
 
 If Scarlett controls performance, first give it back to Armoury Crate or Legion Space: **Settings → Performance →
 Performance control**. Their services are switched off while Scarlett has control. If you skip this, they are switched on
 again a few minutes after the next start or sign-in, provided control was given to a version of Scarlett newer than 0.2.9.1.
+If an older version got it, choose Scarlett there once more. While Windows' Energy saver is on, Windows holds this back until
+it is off again.
 
-If Scarlett is already gone and Armoury Crate won't start or keeps installing itself, open PowerShell as administrator,
-run this, and restart:
+If Scarlett is already gone, open PowerShell as administrator, run the line for your device, and restart.
+
+On a ROG Ally, when Armoury Crate won't start or keeps installing itself:
 
 ```powershell
 'ArmouryCrateSEService', 'ArmouryCrateControlInterface' | ForEach-Object { Set-Service $_ -StartupType Automatic; sc.exe start $_ }
 ```
+
+On a Legion Go, when the Legion L and Legion R buttons do nothing or Legion Space doesn't open:
+
+```powershell
+Set-Service DAService -StartupType Automatic; sc.exe start DAService
+```
+
+If PowerShell can't find `DAService`, Legion Space is missing or very old: install it from Lenovo's support page for your
+device.
 
 If download mode turns the screen off on your device, remove that set-up first: **Settings → Sleep →
 Remove the screen-off set-up**. Windows can't run Scarlett's clean-up

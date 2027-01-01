@@ -64,13 +64,6 @@ namespace Scarlett.Services
         /// </summary>
         EnhancedTrackpad,
         /// <summary>
-        /// Settings → Performance → Quick launch: the Turbo level and CPU boost while a game starts. Putting CPU boost back
-        /// after a crash is not held back (CpuBoost.TakeBackAfterCrash).
-        /// </summary>
-        QuickLaunch,
-        /// <summary>Settings → Library → Preload game launchers: Steam and others started quietly after Scarlett.</summary>
-        PreloadLaunchers,
-        /// <summary>
         /// Games' updates that start by themselves on the charger (Settings → Library → Update games automatically, and a
         /// game's own choice in its Options). Updating by hand isn't part of it.
         /// </summary>
@@ -99,32 +92,20 @@ namespace Scarlett.Services
         /// </summary>
         WindowsPower,
         /// <summary>
-        /// ROG Allys and the MSI Claw: Custom among the fan modes and Settings → Performance → Fan curve. Off, a chosen Custom counts as
-        /// Automatic everywhere and a curve in the firmware is taken off; the curve itself is kept.
-        /// </summary>
-        FanCurve,
-        /// <summary>
         /// Settings → Library → Save backups and the same row in the Options of a game added by hand. Off, nothing of it is
         /// shown, Ludusavi is neither downloaded nor run, and copies already made stay where they are.
         /// </summary>
         SaveBackups,
         /// <summary>
-        /// Streaming a game from the player's own Xbox (remote play) or Xbox Cloud Gaming (Streaming.StreamRoutes): the game
-        /// page's Stream button and Play on…, and Settings → Library → Streaming. Off, none of it is built, looked up on the
-        /// network or started.
+        /// Streaming from the player's own gaming PC, which isn't in Scarlett yet: Settings → Library → Streaming says that it
+        /// is coming. Off, that line isn't there. Streaming from an Xbox and Xbox Cloud Gaming are on both channels.
         /// </summary>
-        Streaming,
+        PcStreaming,
         /// <summary>
         /// Quick Resume also stops the threads of a game that a process freeze passes over (QuickResume.StopRunningThreads).
         /// Off, they run on as before; those already stopped are still let go with their game.
         /// </summary>
         FullSuspend,
-        /// <summary>
-        /// Games installed by Ubisoft Connect, the EA app, Battle.net and RecompLauncher in the library
-        /// (Library.LauncherGames), each with a switch in Settings → Library → Sources. Off, their records aren't read and none of their games is listed; ones the
-        /// player added by hand stay as they are.
-        /// </summary>
-        LauncherGames,
         /// <summary>
         /// Epic games that start through Rockstar's launcher (EpicHandovers): Epic's launcher installs them, and one that
         /// Scarlett installed is stopped at Play and can be handed over to Epic (its Options). Off, they are downloaded and
@@ -138,11 +119,6 @@ namespace Scarlett.Services
         /// chosen.
         /// </summary>
         XboxStoreTool,
-        /// <summary>
-        /// ROG Allys: Settings → System → Lights → Match the screen in games (ScreenLights.ScreenLightsService). Off, the
-        /// screen is never read, the lights stay as chosen, and the switch is kept but not shown.
-        /// </summary>
-        StickLightsMatchScreen,
         /// <summary>
         /// Hibernate beside Sleep in the menu and Quick access, where the PC can hibernate (Sleep.HibernateTile). Off, it isn't
         /// there; Settings → Sleep → Hibernate isn't part of it.
@@ -160,11 +136,21 @@ namespace Scarlett.Services
         /// </summary>
         QuickerGyro,
         /// <summary>
-        /// Handhelds with AMD graphics: VRR among the refresh rates, on a screen that has it (VrrRules, AmdGraphics.FreeSync).
-        /// Off, FreeSync is neither read nor written, other than to put back what a preset changed; a preset's VRR is its
-        /// highest refresh rate.
+        /// ROG Xbox Ally X20: Settings → Controller → M1 and M2 from Scarlett (Devices.AllyRemapping), off until turned on.
+        /// Off, nothing is written to its controller's mapping, other than to put M1 and M2 back once if Scarlett had them.
+        /// The other Allys' buttons are on both channels.
         /// </summary>
-        VariableRefreshRate,
+        X20BackButtons,
+        /// <summary>
+        /// The loading screen's card has Steam's own options for a question that takes one press, and passes the press on to
+        /// Steam's button (SteamWindowAnswer). Off, Steam's window isn't read, and every question is answered there.
+        /// </summary>
+        LoadingScreenAnswers,
+        /// <summary>
+        /// Settings → Desktop controls → Controller presses its keys, for RecompLauncher (AppKeys), off until turned
+        /// on. Off, it isn't shown and the controller is left to RecompLauncher, whatever was chosen.
+        /// </summary>
+        ControllerAsAppKeys,
     }
 
     internal static partial class ExperimentalFeatures
